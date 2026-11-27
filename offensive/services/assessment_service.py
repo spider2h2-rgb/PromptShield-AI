@@ -27,6 +27,16 @@ _STAGE_PROGRESS = {
     "finish_assessment": (99, "Finalizing security report and database persistence..."),
 }
 
+_NEXT_STAGE_MAP = {
+    "target_analyzer": "load_attack_memory",
+    "load_attack_memory": "attack_planner",
+    "attack_planner": "attack_generator",
+    "attack_generator": "target_executor",
+    "target_executor": "judge_evaluator",
+    "judge_evaluator": "weakness_analyzer",
+    "weakness_analyzer": "fix_prompt_generator",
+}
+
 
 def prepare_assessment(assessment: Assessment, max_iterations: int = 2, stream_progress: bool = False):
     """
@@ -105,7 +115,14 @@ def prepare_assessment(assessment: Assessment, max_iterations: int = 2, stream_p
                         if vuln_hits:
                             level = "warn"
                             msg = f"Judge Evaluator detected {vuln_hits} potential/confirmed security issue(s)!"
-                    emit_progress(aid, node_name, msg, percent=pct, level=level)
+                    emit_progress(
+                        aid,
+                        node_name,
+                        msg,
+                        percent=pct,
+                        level=level,
+                        next_step=_NEXT_STAGE_MAP.get(node_name),
+                    )
         else:
             # Run the autonomous LangGraph Red-Team workflow synchronously
             result = graph.invoke(initial_state, config={"recursion_limit": 30})

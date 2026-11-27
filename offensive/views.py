@@ -19,7 +19,7 @@ from .models import Assessment
 from .services.assessment_service import start_assessment_async
 from .services.firewall_service import scan_prompt
 from .services.fix_verifier_service import verify_combined_fix
-from .services.progress_tracker import get_progress
+from .services.progress_tracker import build_agent_map, get_progress
 from .services.report_service import (
     build_assessment_report,
     export_report_as_json,
@@ -153,14 +153,25 @@ def assessment_progress(request, assessment_id):
         if assessment.status in ("completed", "failed"):
             payload["status"] = assessment.status
             payload["percent"] = 100
+            if assessment.status == "completed":
+                agents = payload.get("agents") or build_agent_map("done")
+                for ag in agents.values():
+                    if ag.get("status") != "error":
+                        ag["status"] = "done"
+                payload["agents"] = agents
     else:
         percent = 100 if assessment.status in ("completed", "failed") else 10
+        fallback_agents = build_agent_map(
+            default_status="done" if assessment.status == "completed" else "running",
+            completed_detail=f"Completed ({assessment.executed_tests} probes, {assessment.total_vulnerabilities} findings)" if assessment.status == "completed" else "",
+        )
         payload = {
             "assessment_id": str(assessment.id),
             "target_name": assessment.name,
             "status": assessment.status,
             "step": assessment.status,
             "percent": percent,
+            "agents": fallback_agents,
             "events": [
                 {
                     "timestamp": "",

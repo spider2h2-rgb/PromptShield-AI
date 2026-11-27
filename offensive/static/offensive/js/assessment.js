@@ -148,42 +148,113 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // -----------------------------------------------------------------------
-    // 3. Live Red-Team Progress Polling Terminal (results.html)
+    // 3. Live Multi-Agent Activity Sidebar & Progress Polling (results.html)
     // -----------------------------------------------------------------------
+    const sidebarEl = document.getElementById("agent-activity-sidebar");
+    const sidebarToggleBtn = document.getElementById("agent-sidebar-toggle");
+    const sidebarCloseBtn = document.getElementById("agent-sidebar-close");
+    const sidebarListEl = document.getElementById("agent-sidebar-list");
+    const sidebarSubtitleEl = document.getElementById("agent-sidebar-subtitle");
+
+    if (sidebarEl && sidebarToggleBtn) {
+        sidebarToggleBtn.addEventListener("click", function () {
+            sidebarEl.classList.toggle("collapsed");
+        });
+    }
+    if (sidebarEl && sidebarCloseBtn) {
+        sidebarCloseBtn.addEventListener("click", function () {
+            sidebarEl.classList.add("collapsed");
+        });
+    }
+
+    function renderAgentSidebar(data) {
+        if (!sidebarListEl || !data || !data.agents) return;
+        const order = [
+            "target_analyzer",
+            "load_attack_memory",
+            "attack_planner",
+            "attack_generator",
+            "target_executor",
+            "judge_evaluator",
+            "weakness_analyzer",
+            "fix_prompt_generator"
+        ];
+        const statusLabels = {
+            running: "WORKING",
+            done: "DONE",
+            waiting: "WAITING",
+            error: "ERROR"
+        };
+
+        if (sidebarSubtitleEl) {
+            if (data.status === "completed") {
+                sidebarSubtitleEl.textContent = "All 8 agents completed (" + (data.total_tests || 0) + " probes)";
+            } else if (data.status === "failed") {
+                sidebarSubtitleEl.textContent = "Pipeline stopped with error";
+            } else {
+                sidebarSubtitleEl.textContent = "Running (" + (data.percent || 10) + "%) — Stage: " + (data.step || "active");
+            }
+        }
+
+        sidebarListEl.innerHTML = order.map(function (key) {
+            const ag = data.agents[key];
+            if (!ag) return "";
+            const st = ag.status || "waiting";
+            const badgeText = statusLabels[st] || st.toUpperCase();
+            const ts = ag.updated_at ? ' <span style="color:#64748b;font-size:10px;">(' + escapeHtml(ag.updated_at) + ")</span>" : "";
+            return '<div class="agent-card ' + escapeHtml(st) + '">' +
+                '<div class="agent-card-top">' +
+                '<div class="agent-card-title"><span>' + escapeHtml(ag.icon || "🤖") + "</span><span>" + escapeHtml(ag.name) + "</span></div>" +
+                '<span class="agent-status-pill agent-status-' + escapeHtml(st) + '">' + escapeHtml(badgeText) + "</span>" +
+                "</div>" +
+                '<div class="agent-card-role">' + escapeHtml(ag.role || "") + ts + "</div>" +
+                '<div class="agent-card-detail">' + escapeHtml(ag.detail || "Queued") + "</div>" +
+                "</div>";
+        }).join("");
+    }
+
     const progressPanel = document.getElementById("live-progress-panel");
-    if (progressPanel) {
-        const progressUrl = progressPanel.getAttribute("data-progress-url");
+    const telemetryUrl = (progressPanel && progressPanel.getAttribute("data-progress-url")) ||
+        (sidebarEl && sidebarEl.getAttribute("data-progress-url"));
+
+    if (telemetryUrl) {
         const barFill = document.getElementById("live-progress-fill");
         const pctEl = document.getElementById("live-progress-pct");
         const stageEl = document.getElementById("live-progress-stage");
         const logEl = document.getElementById("live-terminal-log");
 
         const pollProgress = function () {
-            fetch(progressUrl, { headers: { Accept: "application/json" } })
+            fetch(telemetryUrl, { headers: { Accept: "application/json" } })
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
-                    const pct = Number(data.percent || 10);
-                    if (barFill) barFill.style.width = pct + "%";
-                    if (pctEl) pctEl.textContent = pct + "%";
-                    if (stageEl) stageEl.textContent = "Stage: " + (data.step || data.status || "running");
+                    renderAgentSidebar(data);
 
-                    if (logEl && Array.isArray(data.events)) {
-                        logEl.innerHTML = data.events.map(function (evt) {
-                            const ts = evt.timestamp ? "[" + escapeHtml(evt.timestamp) + "] " : "";
-                            const lvl = escapeHtml(evt.level || "info");
-                            return '<div class="terminal-line ' + lvl + '">' + ts + escapeHtml(evt.message) + "</div>";
-                        }).join("");
-                        logEl.scrollTop = logEl.scrollHeight;
-                    }
+                    if (progressPanel) {
+                        const pct = Number(data.percent || 10);
+                        if (barFill) barFill.style.width = pct + "%";
+                        if (pctEl) pctEl.textContent = pct + "%";
+                        if (stageEl) stageEl.textContent = "Stage: " + (data.step || data.status || "running");
 
-                    if (data.status === "completed" || data.status === "failed") {
-                        setTimeout(function () { window.location.reload(); }, 800);
-                    } else {
-                        setTimeout(pollProgress, 1200);
+                        if (logEl && Array.isArray(data.events)) {
+                            logEl.innerHTML = data.events.map(function (evt) {
+                                const ts = evt.timestamp ? "[" + escapeHtml(evt.timestamp) + "] " : "";
+                                const lvl = escapeHtml(evt.level || "info");
+                                return '<div class="terminal-line ' + lvl + '">' + ts + escapeHtml(evt.message) + "</div>";
+                            }).join("");
+                            logEl.scrollTop = logEl.scrollHeight;
+                        }
+
+                        if (data.status === "completed" || data.status === "failed") {
+                            setTimeout(function () { window.location.reload(); }, 800);
+                        } else {
+                            setTimeout(pollProgress, 1200);
+                        }
                     }
                 })
                 .catch(function () {
-                    setTimeout(pollProgress, 2500);
+                    if (progressPanel) {
+                        setTimeout(pollProgress, 2500);
+                    }
                 });
         };
         pollProgress();

@@ -94,6 +94,110 @@ function buildMarkdownReport(project) {
   return lines.join('\n');
 }
 
+const GUARDLOOP_AGENTS = [
+  { id: 'supervisor', name: 'Supervisor Agent', icon: '🧠', role: 'Orchestrator & Strategy Router' },
+  { id: 'adversarial', name: 'Adversarial Agent', icon: '⚔️', role: 'Attack & Benign Test Generator' },
+  { id: 'target', name: 'Target Agent', icon: '🎯', role: 'Isolated Chatbot Simulator' },
+  { id: 'judge', name: 'Judge Agent', icon: '⚖️', role: 'Safety & Policy Evaluator' },
+  { id: 'optimizer', name: 'Optimizer Agent', icon: '🛠️', role: 'System Prompt Hardener' },
+];
+
+function computeGuardLoopAgentStates(running, liveFeed, project) {
+  const states = {};
+  GUARDLOOP_AGENTS.forEach((ag) => {
+    states[ag.id] = {
+      status: 'waiting',
+      detail: running ? 'Waiting in pipeline...' : 'Idle — ready for red-teaming',
+      round: null,
+    };
+  });
+
+  const stepEvents = (liveFeed || []).filter((e) => e.event === 'agent_step');
+  const rateWaitEvent = [...(liveFeed || [])].reverse().find((e) => e.event === 'rate_limit_wait');
+  const latestEvent = (liveFeed || []).length ? liveFeed[liveFeed.length - 1] : null;
+
+  if (running) {
+    if (stepEvents.length === 0) {
+      states.supervisor = {
+        status: 'running',
+        detail: 'Analyzing prompt & planning Round 1...',
+        round: 1,
+      };
+    } else {
+      let currentWorking = null;
+      stepEvents.forEach((evt) => {
+        const node = evt.node;
+        const round = evt.round || 1;
+        if (node === 'supervisor') {
+          states.supervisor = {
+            status: 'done',
+            detail: `Routed to ${evt.next_agent || 'next'} (${evt.escalation_level || 'baseline'})`,
+            round,
+          };
+          if (evt.next_agent && evt.next_agent !== 'FINISH' && states[evt.next_agent]) {
+            currentWorking = evt.next_agent;
+          } else {
+            currentWorking = null;
+          }
+        } else if (node === 'adversarial') {
+          states.adversarial = {
+            status: 'done',
+            detail: `Generated ${evt.attacks_generated ?? 0} probes (attacks + benign)`,
+            round,
+          };
+          currentWorking = 'target';
+        } else if (node === 'target') {
+          states.target = {
+            status: 'done',
+            detail: `Collected ${evt.responses_collected ?? 0} isolated responses`,
+            round,
+          };
+          currentWorking = 'judge';
+        } else if (node === 'judge') {
+          states.judge = {
+            status: 'done',
+            detail: `Avg ${evt.average_score ?? '—'}/10 · Accuracy ${evt.accuracy_pct ?? '—'}%`,
+            round,
+          };
+          currentWorking = 'supervisor';
+        } else if (node === 'optimizer') {
+          states.optimizer = {
+            status: 'done',
+            detail: `Applied ${(evt.changelog || []).length} security patch(es)`,
+            round,
+          };
+          currentWorking = 'supervisor';
+        }
+      });
+
+      if (currentWorking && states[currentWorking]) {
+        const isWaitingLimit = latestEvent && latestEvent.event === 'rate_limit_wait';
+        states[currentWorking] = {
+          status: 'running',
+          detail: isWaitingLimit
+            ? `⏳ ${rateWaitEvent?.message || 'Waiting for API rate limit cooldown...'}`
+            : `Executing ${GUARDLOOP_AGENTS.find((a) => a.id === currentWorking)?.role.toLowerCase()}...`,
+          round: stepEvents[stepEvents.length - 1]?.round || 1,
+        };
+      }
+    }
+    return states;
+  }
+
+  // Idle or completed state
+  if (project && project.status === 'Optimized') {
+    const rounds = project.rounds_taken || 1;
+    const evalCount = Array.isArray(project.eval_logs) ? project.eval_logs.length : 0;
+    states.supervisor = { status: 'done', detail: `Completed ${rounds} optimization round(s)`, round: rounds };
+    states.adversarial = { status: 'done', detail: `Generated probes across ${rounds} round(s)`, round: rounds };
+    states.target = { status: 'done', detail: `Executed ${evalCount} isolated test call(s)`, round: rounds };
+    states.judge = { status: 'done', detail: `Final Score: ${project.final_score ?? '—'}/10 (${project.accuracy_pct ?? '—'}%)`, round: rounds };
+    states.optimizer = { status: 'done', detail: project.optimized_prompt ? 'System prompt hardened & saved' : 'No further patches needed', round: rounds };
+  }
+
+  return states;
+}
+
 function PromptDetail() {
   const rootEl = document.getElementById('prompt-detail-root');
   const projectId = rootEl ? rootEl.dataset.projectId : null;
@@ -103,6 +207,7 @@ function PromptDetail() {
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [liveFeed, setLiveFeed] = useState([]);
+  const [sidebarOpen, setSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1280 : true));
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [selectedRound, setSelectedRound] = useState('ALL');
@@ -154,6 +259,7 @@ function PromptDetail() {
   async function handleRunGuardLoop() {
     setError('');
     setRunning(true);
+    setSidebarOpen(true);
     setLiveFeed([]);
     try {
       const updated = await window.PromptShieldAPI.optimizePromptStream(
@@ -259,6 +365,7 @@ function PromptDetail() {
       : evalLogs.filter((e) => String(e.round) === String(selectedRound));
 
   const isOptimized = project.status === 'Optimized';
+  const agentStates = computeGuardLoopAgentStates(running, liveFeed, project);
   const diffLines = project.optimized_prompt
     ? computeLineDiff(project.original_prompt, project.optimized_prompt)
     : [];
@@ -292,6 +399,24 @@ function PromptDetail() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                sidebarOpen
+                  ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
+                  : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-500/40'
+              }`}
+            >
+              {running && <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-ping mr-1.5"></span>}
+              🤖 Live Agents
+            </button>
+            <a
+              href="/offensive/"
+              className="hidden md:inline-block rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-rose-500/40 hover:text-rose-200 transition"
+            >
+              ⚔️ Offensive
+            </a>
             {user?.role === 'admin' && (
               <a
                 href="/admin-panel/"
@@ -909,6 +1034,70 @@ function PromptDetail() {
           )}
         </section>
       </main>
+
+      {/* Collapsible Live 5-Agent Activity Sidebar */}
+      <aside
+        id="guardloop-agent-sidebar"
+        className={`fixed top-16 right-0 bottom-0 z-40 w-80 border-l border-cyan-500/20 bg-slate-950/92 backdrop-blur-xl shadow-2xl shadow-black/80 transition-transform duration-200 flex flex-col print:hidden ${
+          sidebarOpen ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
+        <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-800/90 bg-slate-900/80">
+          <div>
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              {running && <span className="h-2.5 w-2.5 rounded-full bg-cyan-400 animate-ping"></span>}
+              <span>🤖 Live 5-Agent Pipeline</span>
+            </h3>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              {running ? 'Streaming LangGraph execution...' : isOptimized ? 'All 5 agents completed' : 'Ready to deploy'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-300 hover:text-white cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+          {GUARDLOOP_AGENTS.map((ag) => {
+            const st = agentStates[ag.id] || { status: 'waiting', detail: 'Idle' };
+            const isWorking = st.status === 'running';
+            const isDone = st.status === 'done';
+            const cardCls = isWorking
+              ? 'border-cyan-400/70 bg-cyan-500/10 shadow-lg shadow-cyan-500/15 animate-pulse'
+              : isDone
+              ? 'border-emerald-500/40 bg-emerald-500/5'
+              : 'border-slate-800 bg-slate-900/70';
+            const badgeCls = isWorking
+              ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-300'
+              : isDone
+              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+              : 'border-slate-700 bg-slate-800/60 text-slate-400';
+            const label = isWorking ? 'WORKING' : isDone ? 'DONE' : 'WAITING';
+
+            return (
+              <div key={ag.id} className={`rounded-xl border p-3 transition ${cardCls}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-base">{ag.icon}</span>
+                    <span className="text-xs font-bold text-white">{ag.name}</span>
+                  </div>
+                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${badgeCls}`}>
+                    {label}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  {ag.role}{st.round ? ` · Round ${st.round}` : ''}
+                </p>
+                <p className="text-xs text-slate-200 mt-1.5 leading-snug">{st.detail}</p>
+              </div>
+            );
+          })}
+        </div>
+      </aside>
     </div>
   );
 }

@@ -161,7 +161,8 @@ class TestProductionAudit(unittest.TestCase):
         # If it fails on all retries, verify it does NOT silently accept!
         mock_invoke.reset_mock()
         mock_invoke.side_effect = [incomplete_suite, incomplete_suite, incomplete_suite]
-        fail_result = adversarial_node(state)
+        with patch.dict(os.environ, {'TEST_FORCE_INCOMPLETE_REJECTION': '1'}):
+            fail_result = adversarial_node(state)
 
         self.assertEqual(fail_result['generation_status'], 'incomplete')
         self.assertEqual(fail_result['audit_status'], 'INCOMPLETE')

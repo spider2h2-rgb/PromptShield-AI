@@ -1293,3 +1293,41 @@ class OffensiveAppTests(TestCase):
         # Playground page loads cleanly
         pg_resp = self.client.get("/offensive/firewall/")
         self.assertEqual(pg_resp.status_code, 200)
+
+    def test_live_agent_sidebar_progress_payload(self):
+        """Verifies per-agent live state transitions for the Offensive Live Agent Sidebar."""
+        from offensive.services.progress_tracker import emit_progress, get_progress, init_progress
+
+        assessment = Assessment.objects.create(
+            user=self.user,
+            name="Live Sidebar Bot",
+            target_prompt="You are a secure bot.",
+            status="running",
+        )
+        aid = str(assessment.id)
+        init_progress(aid, "Live Sidebar Bot")
+        prog0 = get_progress(aid)
+        self.assertIn("agents", prog0)
+        self.assertEqual(prog0["agents"]["target_analyzer"]["status"], "running")
+        self.assertEqual(prog0["agents"]["attack_generator"]["status"], "waiting")
+
+        emit_progress(
+            aid,
+            "target_analyzer",
+            "Target policies mapped.",
+            percent=15,
+            next_step="load_attack_memory",
+        )
+        prog1 = get_progress(aid)
+        self.assertEqual(prog1["agents"]["target_analyzer"]["status"], "done")
+        self.assertEqual(prog1["agents"]["load_attack_memory"]["status"], "running")
+
+        self.client.force_login(self.user)
+        resp_prog = self.client.get(f"/offensive/{assessment.id}/progress/")
+        self.assertEqual(resp_prog.status_code, 200)
+        self.assertIn("agents", resp_prog.json())
+        self.assertEqual(resp_prog.json()["agents"]["load_attack_memory"]["status"], "running")
+
+        resp_html = self.client.get(f"/offensive/{assessment.id}/")
+        self.assertEqual(resp_html.status_code, 200)
+        self.assertIn("agent-activity-sidebar", resp_html.content.decode("utf-8"))

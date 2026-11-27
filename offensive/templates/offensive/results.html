@@ -330,6 +330,31 @@
 
     </div>
 
+    <!-- Live Multi-Agent Activity Sidebar -->
+    <button type="button" id="agent-sidebar-toggle" class="agent-sidebar-toggle" title="Toggle Live Agent Activity">
+        🤖 Live Agents
+    </button>
+
+    <aside
+        id="agent-activity-sidebar"
+        class="agent-sidebar {% if assessment.status != 'pending' and assessment.status != 'running' %}collapsed{% endif %}"
+        data-progress-url="{% url 'offensive:progress' assessment.id %}"
+        data-assessment-status="{{ assessment.status }}"
+    >
+        <div class="agent-sidebar-header">
+            <div>
+                <h3 style="font-size:14px;color:#f8fafc;margin:0;">🤖 Live Agent Pipeline</h3>
+                <p id="agent-sidebar-subtitle" style="font-size:11px;color:#94a3b8;margin:2px 0 0;">
+                    {% if assessment.status == "completed" %}All 8 agents completed{% else %}Monitoring autonomous red-team...{% endif %}
+                </p>
+            </div>
+            <button type="button" id="agent-sidebar-close" class="btn-outline" style="padding:4px 9px;font-size:12px;">✕</button>
+        </div>
+        <div id="agent-sidebar-list" class="agent-sidebar-body">
+            <p style="font-size:12px;color:#94a3b8;">Loading agent telemetry...</p>
+        </div>
+    </aside>
+
     <!-- Cyber Background Animation, Charts & Clipboard Scripts -->
     <script id="ps-chart-data" type="application/json">
         {"severity": {"critical": {{ report.severity_breakdown.critical|default:0 }}, "high": {{ report.severity_breakdown.high|default:0 }}, "medium": {{ report.severity_breakdown.medium|default:0 }}, "low": {{ report.severity_breakdown.low|default:0 }}, "info": {{ report.severity_breakdown.info|default:0 }}}, "categories": {{ report.category_metrics_json|default:"{}"|safe }}}
