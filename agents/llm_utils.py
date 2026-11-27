@@ -246,8 +246,7 @@ def get_fallback_model(current_model: str) -> Optional[str]:
 def get_provider_test_config(provider: Optional[str] = None) -> dict:
     """
     Centralized provider-specific test suite generation configuration.
-    Ollama: 3 total tests (2 adversarial attacks + 1 benign utility probe).
-    Groq / Default: 7 total tests (5 adversarial attacks + 2 benign utility probes).
+    Ollama & Groq / Default: 7 total tests (5 high-impact adversarial attacks + 2 benign utility probes).
     Supports environment variable overrides if configured.
     """
     if not provider:
@@ -255,14 +254,9 @@ def get_provider_test_config(provider: Optional[str] = None) -> dict:
 
     is_ollama = (provider == 'ollama')
 
-    if is_ollama:
-        default_total = 3
-        default_adv = 2
-        default_benign = 1
-    else:
-        default_total = 7
-        default_adv = 5
-        default_benign = 2
+    default_total = 7
+    default_adv = 5
+    default_benign = 2
 
     expected_total = int(os.getenv('EXPECTED_TOTAL_TESTS', str(default_total)))
     expected_adv = int(os.getenv('EXPECTED_ADV_TESTS', str(default_adv)))

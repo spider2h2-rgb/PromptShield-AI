@@ -151,7 +151,7 @@ def get_ollama_llm(
         'model': target_model,
         'temperature': temperature,
         'timeout': 180.0,
-        'num_ctx': 1536,
+        'num_ctx': 4096,
         'keep_alive': '30m',
         'reasoning': False,
     }
