@@ -148,7 +148,7 @@ class SessionSyncView(APIView):
 # ---------------------------------------------------------------------------
 
 def home_redirect_view(request):
-    return redirect('dashboard-page')
+    return render(request, 'home.html')
 
 
 def login_page_view(request):

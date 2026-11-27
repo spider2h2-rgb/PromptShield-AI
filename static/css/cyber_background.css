@@ -64,8 +64,8 @@
 .cyber-orb {
     position: absolute;
     border-radius: 50%;
-    filter: blur(90px);
-    opacity: 0.45;
+    filter: blur(95px);
+    opacity: 0.28;
     pointer-events: none;
     z-index: 0;
     mix-blend-mode: screen;
@@ -121,10 +121,10 @@
         rgba(56, 189, 248, 0.12) 98%,
         rgba(56, 189, 248, 0.35) 100%
     );
-    box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
-    animation: scanSweep 8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    box-shadow: 0 0 15px rgba(56, 189, 248, 0.15);
+    animation: scanSweep 9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     z-index: 2;
-    opacity: 0.6;
+    opacity: 0.35;
     pointer-events: none;
 }
 

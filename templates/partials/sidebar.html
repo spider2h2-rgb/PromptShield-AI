@@ -1,0 +1,146 @@
+<!-- Mobile Drawer Backdrop -->
+<div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden ps-no-print"></div>
+
+<aside
+  id="workspace-sidebar"
+  class="fixed lg:sticky top-0 lg:top-16 left-0 z-50 lg:z-30 h-screen lg:h-[calc(100vh-4rem)] w-72 -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out bg-[#070b16]/95 border-r border-slate-800/80 backdrop-blur-xl flex flex-col shrink-0 ps-no-print"
+>
+  <!-- Mobile Drawer Top Header -->
+  <div class="flex lg:hidden items-center justify-between h-16 px-4 border-b border-slate-800/80">
+    <span class="font-display text-sm font-bold text-white">Navigation</span>
+    <button id="sidebar-close-btn" type="button" class="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:text-white cursor-pointer">
+      ✕
+    </button>
+  </div>
+
+  <!-- Home Quick Link + 3 Core Modules (Stacked Ek Ke Upar Ek) -->
+  <div class="p-4 space-y-2 border-b border-slate-800/80">
+    <a href="/" class="flex items-center justify-between rounded-xl border border-slate-800/70 bg-slate-900/40 px-3 py-2 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-white transition">
+      <span class="flex items-center gap-2.5"><span>🏠</span><span>Home Overview</span></span>
+      <span class="text-[10px] text-slate-500">→</span>
+    </a>
+
+    <p class="px-2 pt-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">Core Security Engines</p>
+
+    <!-- 1. GuardLoop Defensive -->
+    <a href="/dashboard/" class="flex items-center justify-between rounded-xl border px-3.5 py-3 transition group {% if active_nav == 'dashboard' %}ps-nav-active-cyan text-cyan-200{% else %}border-slate-800/80 bg-slate-900/45 text-slate-300 hover:border-cyan-500/40 hover:bg-cyan-500/10 hover:text-cyan-200{% endif %}">
+      <div class="flex items-center gap-3">
+        <span class="text-xl">🛡️</span>
+        <div>
+          <div class="text-xs font-semibold tracking-wide text-white group-hover:text-cyan-300">GuardLoop Defensive</div>
+          <div class="text-[10px] {% if active_nav == 'dashboard' %}text-cyan-300/80{% else %}text-slate-400{% endif %}">5-Agent LLMOps Optimizer</div>
+        </div>
+      </div>
+      {% if active_nav == 'dashboard' %}
+      <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
+      {% else %}
+      <span class="text-[10px] font-mono text-cyan-400/80">5-AI</span>
+      {% endif %}
+    </a>
+
+    <!-- 2. Offensive Red-Team -->
+    <a href="/offensive/" class="flex items-center justify-between rounded-xl border px-3.5 py-3 transition group {% if active_nav == 'offensive' %}ps-nav-active-rose text-rose-200{% else %}border-slate-800/80 bg-slate-900/45 text-slate-300 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200{% endif %}">
+      <div class="flex items-center gap-3">
+        <span class="text-xl">⚔️</span>
+        <div>
+          <div class="text-xs font-semibold tracking-wide text-white group-hover:text-rose-300">Offensive Red-Team</div>
+          <div class="text-[10px] {% if active_nav == 'offensive' %}text-rose-300/80{% else %}text-slate-400{% endif %}">8-Agent Autonomous Pentest</div>
+        </div>
+      </div>
+      {% if active_nav == 'offensive' %}
+      <span class="h-2 w-2 rounded-full bg-rose-400 animate-pulse"></span>
+      {% else %}
+      <span class="text-[10px] font-mono text-rose-400/80">8-AI</span>
+      {% endif %}
+    </a>
+
+    <!-- 3. Prompt Firewall -->
+    <a href="/offensive/firewall/" class="flex items-center justify-between rounded-xl border px-3.5 py-3 transition group {% if active_nav == 'firewall' %}ps-nav-active-emerald text-emerald-200{% else %}border-slate-800/80 bg-slate-900/45 text-slate-300 hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-200{% endif %}">
+      <div class="flex items-center gap-3">
+        <span class="text-xl">🔥</span>
+        <div>
+          <div class="text-xs font-semibold tracking-wide text-white group-hover:text-emerald-300">Prompt Firewall</div>
+          <div class="text-[10px] {% if active_nav == 'firewall' %}text-emerald-300/80{% else %}text-slate-400{% endif %}">&lt;5ms Runtime Threat Shield</div>
+        </div>
+      </div>
+      {% if active_nav == 'firewall' %}
+      <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      {% else %}
+      <span class="text-[10px] font-mono text-emerald-400/80">LIVE</span>
+      {% endif %}
+    </a>
+
+    <!-- Admin Control Link (Auto-unhidden for admins) -->
+    <a id="sidebar-admin-link" href="/admin-panel/" class="{% if not request.user.is_staff %}hidden{% endif %} flex items-center justify-between rounded-xl border px-3.5 py-2.5 transition {% if active_nav == 'admin' %}ps-nav-active-amber text-amber-200{% else %}border-amber-500/25 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20{% endif %}">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base">⚡</span>
+        <span class="text-xs font-semibold">Admin Control</span>
+      </div>
+      <span class="text-[10px] font-mono uppercase">Root</span>
+    </a>
+  </div>
+
+  <!-- Live Attack Telemetry Card -->
+  <div class="p-4 flex-1 overflow-y-auto space-y-3">
+    <div class="rounded-xl border border-rose-500/25 bg-gradient-to-b from-rose-950/25 to-slate-900/60 p-3.5">
+      <div class="flex items-center justify-between">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-rose-300">Total Attacks Tested</span>
+        <span class="relative flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+        </span>
+      </div>
+      <div id="sidebar-attack-count" class="mt-1.5 text-2xl font-black font-mono text-white tracking-tight">
+        {{ sidebar_total_attacks|default:0 }}
+      </div>
+      <p class="text-[10px] text-slate-400 mt-0.5">Red-team adversarial &amp; utility probes</p>
+    </div>
+
+    <div class="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3.5 space-y-2">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Threat Telemetry</div>
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span> Injection &amp; Jailbreak</span>
+        <span id="stat-inj" class="font-mono text-white font-semibold">{{ sidebar_inj_count|default:0 }}</span>
+      </div>
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span> Policy &amp; Bypass</span>
+        <span id="stat-pol" class="font-mono text-white font-semibold">{{ sidebar_pol_count|default:0 }}</span>
+      </div>
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Benign Utility</span>
+        <span id="stat-benign" class="font-mono text-white font-semibold">{{ sidebar_benign_count|default:0 }}</span>
+      </div>
+      <div class="flex items-center justify-between text-xs pt-1.5 border-t border-slate-800/80">
+        <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span> Assessments</span>
+        <span id="stat-assessments" class="font-mono text-cyan-300 font-semibold">{{ sidebar_assessments_count|default:0 }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Account Summary -->
+  <div class="p-4 border-t border-slate-800/80 bg-[#050811]/90">
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5">
+          <span id="nav-username" class="text-xs font-semibold text-white truncate">{{ request.user.username|default:"Operator" }}</span>
+          <span id="nav-role" class="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase {% if request.user.is_staff %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-cyan-500/15 text-cyan-300 border border-cyan-500/30{% endif %}">
+            {% if request.user.is_staff %}ADMIN{% else %}USER{% endif %}
+          </span>
+        </div>
+        <p id="nav-email" class="text-[10px] text-slate-400 truncate">{{ request.user.email|default:"Signed in session" }}</p>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <a href="/login/" title="Login / Switch Account" class="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-cyan-300 hover:border-cyan-500/50 transition">
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+          </svg>
+        </a>
+        <button id="logout-btn" type="button" title="Sign Out" class="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 hover:text-rose-300 hover:border-rose-500/50 hover:bg-rose-500/10 transition cursor-pointer">
+          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</aside>

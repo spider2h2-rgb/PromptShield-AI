@@ -1,9 +1,12 @@
-{% extends "base.html" %}
+{% extends "workspace_base.html" %}
 
-{% block title %}Admin Dashboard — GuardLoop{% endblock %}
+{% block title %}Admin Control Center — PromptShield AI{% endblock %}
 
-{% block content %}
-<div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-[#06080f]">
+{% block shell_id %}admin-shell{% endblock %}
+{% block shell_class %}hidden{% endblock %}
+
+{% block auth_gate %}
+<div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-[#05070e]">
   <div class="flex flex-col items-center gap-3">
     <div class="h-10 w-10 animate-spin rounded-full border-2 border-slate-700 border-t-amber-400"></div>
     <p class="text-xs uppercase tracking-widest text-slate-400">Verifying Admin Clearance...</p>
@@ -11,120 +14,97 @@
 </div>
 
 <div id="access-denied" class="hidden min-h-screen flex flex-col items-center justify-center p-6 text-center">
-  <div class="max-w-md rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6">
-    <h1 class="text-lg font-bold text-rose-300">Access Restricted</h1>
+  <div class="max-w-md rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 backdrop-blur-xl">
+    <h1 class="font-display text-lg font-bold text-rose-300">Access Restricted</h1>
     <p id="denied-msg" class="mt-2 text-sm text-rose-200/80">403 Forbidden — Admin privileges required.</p>
     <a href="/dashboard/" class="mt-5 inline-block rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-500">
       ← Return to User Dashboard
     </a>
   </div>
 </div>
+{% endblock %}
 
-<div id="admin-shell" class="hidden min-h-screen flex flex-col">
-  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <a href="/dashboard/" class="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition">
-          ← User Dashboard
-        </a>
-        <span class="font-bold text-white">GuardLoop Admin Control Center</span>
-        <span class="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-amber-300">
-          Admin Only
-        </span>
-        <a href="/offensive/" class="hidden md:inline-block rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-rose-500/40 hover:text-rose-200 transition">
-          ⚔️ Offensive Red-Team
-        </a>
-        <a href="/offensive/firewall/" class="hidden md:inline-block rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-emerald-500/40 hover:text-emerald-200 transition">
-          🔥 Prompt Firewall
-        </a>
-      </div>
-      <div class="flex items-center gap-3">
-        <span id="admin-username" class="hidden sm:inline text-xs text-slate-400">—</span>
-        <button id="logout-btn" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-rose-500/50 hover:text-rose-300 transition cursor-pointer">
-          Logout
-        </button>
-      </div>
+{% block workspace_content %}
+<div class="p-6 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+  <div>
+    <div class="inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-amber-300 mb-2">
+      ⚡ Admin Control Center
     </div>
-  </header>
+    <h1 class="font-display text-2xl sm:text-3xl font-bold text-white">Platform Telemetry &amp; Governance</h1>
+    <p class="mt-1 text-xs sm:text-sm text-slate-400">Monitor registered accounts, global vulnerability trends, and token budgets.</p>
+  </div>
 
-  <main class="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Total Users</p>
-        <p id="kpi-users" class="mt-2 text-2xl font-bold text-white">0</p>
-        <p id="kpi-users-sub" class="mt-1 text-xs text-slate-500">—</p>
-      </div>
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Prompt Projects</p>
-        <p id="kpi-projects" class="mt-2 text-2xl font-bold text-cyan-400">0</p>
-        <p id="kpi-projects-sub" class="mt-1 text-xs text-emerald-400">—</p>
-      </div>
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Avg Final Score</p>
-        <p id="kpi-score" class="mt-2 text-2xl font-bold text-emerald-400">—</p>
-        <p class="mt-1 text-xs text-slate-500">Platform Safety Average</p>
-      </div>
-      <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Total Tokens &amp; Cost</p>
-        <p id="kpi-tokens" class="mt-2 text-2xl font-bold text-white">0</p>
-        <p id="kpi-cost" class="mt-1 text-xs font-mono text-amber-300">$0.000000 est.</p>
-      </div>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="ps-glass rounded-2xl p-5">
+      <p class="text-xs uppercase tracking-wider text-slate-400">Total Users</p>
+      <p id="kpi-users" class="mt-2 font-mono text-2xl font-bold text-white">0</p>
+      <p id="kpi-users-sub" class="mt-1 text-xs text-slate-500">—</p>
     </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-6">
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-4">Vulnerability Leaderboard</h2>
-        <div id="vuln-list" class="space-y-3 text-xs text-slate-500">No red-teaming evaluations recorded yet.</div>
-      </section>
-
-      <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-6">
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-4">Registered Accounts (`secure.users`)</h2>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
-                <th class="py-2 pr-3">User</th>
-                <th class="py-2 pr-3">Role</th>
-                <th class="py-2 pr-3">Projects</th>
-                <th class="py-2">Joined</th>
-              </tr>
-            </thead>
-            <tbody id="users-tbody" class="divide-y divide-slate-800/70"></tbody>
-          </table>
-        </div>
-      </section>
+    <div class="ps-glass rounded-2xl p-5">
+      <p class="text-xs uppercase tracking-wider text-slate-400">Prompt Projects</p>
+      <p id="kpi-projects" class="mt-2 font-mono text-2xl font-bold text-cyan-400">0</p>
+      <p id="kpi-projects-sub" class="mt-1 text-xs text-emerald-400">—</p>
     </div>
+    <div class="ps-glass rounded-2xl p-5">
+      <p class="text-xs uppercase tracking-wider text-slate-400">Avg Final Score</p>
+      <p id="kpi-score" class="mt-2 font-mono text-2xl font-bold text-emerald-400">—</p>
+      <p class="mt-1 text-xs text-slate-500">Platform Safety Average</p>
+    </div>
+    <div class="ps-glass rounded-2xl p-5">
+      <p class="text-xs uppercase tracking-wider text-slate-400">Total Tokens &amp; Cost</p>
+      <p id="kpi-tokens" class="mt-2 font-mono text-2xl font-bold text-white">0</p>
+      <p id="kpi-cost" class="mt-1 text-xs font-mono text-amber-300">$0.000000 est.</p>
+    </div>
+  </div>
 
-    <section class="rounded-2xl border border-slate-800 bg-slate-900/75 p-6">
-      <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-4">Recent Platform Red-Teaming Projects</h2>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <section class="ps-glass rounded-2xl p-6">
+      <h2 class="font-display text-sm font-semibold uppercase tracking-wider text-slate-300 mb-4">Vulnerability Leaderboard</h2>
+      <div id="vuln-list" class="space-y-3 text-xs text-slate-500">No red-teaming evaluations recorded yet.</div>
+    </section>
+
+    <section class="ps-glass rounded-2xl p-6">
+      <h2 class="font-display text-sm font-semibold uppercase tracking-wider text-slate-300 mb-4">Registered Accounts</h2>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs">
           <thead>
             <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
-              <th class="py-2 pr-4">Project</th>
-              <th class="py-2 pr-4">Owner</th>
-              <th class="py-2 pr-4">Status</th>
-              <th class="py-2 pr-4">Score</th>
-              <th class="py-2 pr-4">Tokens</th>
-              <th class="py-2 text-right">Action</th>
+              <th class="py-2 pr-3">User</th>
+              <th class="py-2 pr-3">Role</th>
+              <th class="py-2 pr-3">Projects</th>
+              <th class="py-2">Joined</th>
             </tr>
           </thead>
-          <tbody id="projects-tbody" class="divide-y divide-slate-800/70"></tbody>
+          <tbody id="users-tbody" class="divide-y divide-slate-800/70"></tbody>
         </table>
       </div>
     </section>
-  </main>
+  </div>
+
+  <section class="ps-glass rounded-2xl p-6">
+    <h2 class="font-display text-sm font-semibold uppercase tracking-wider text-slate-300 mb-4">Recent Platform Red-Teaming Projects</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+            <th class="py-2 pr-4">Project</th>
+            <th class="py-2 pr-4">Owner</th>
+            <th class="py-2 pr-4">Status</th>
+            <th class="py-2 pr-4">Score</th>
+            <th class="py-2 pr-4">Tokens</th>
+            <th class="py-2 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody id="projects-tbody" class="divide-y divide-slate-800/70"></tbody>
+      </table>
+    </div>
+  </section>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-  document.getElementById('logout-btn').addEventListener('click', async () => {
-    await window.PromptShieldAPI.logout();
-    window.location.replace('/login/');
-  });
 
   (async function init() {
     const api = window.PromptShieldAPI;
@@ -135,23 +115,29 @@
     try {
       const me = await api.getMe();
       api.syncSession().catch(() => {});
+      if (window.PromptShieldShell) {
+        window.PromptShieldShell.applyUser(me);
+      }
       if (me.role !== 'admin') {
         document.getElementById('auth-gate').classList.add('hidden');
         document.getElementById('access-denied').classList.remove('hidden');
         return;
       }
-      const { kpis, users, vulnerability_leaderboard, recent_projects } = await api.getAdminOverview();
-      document.getElementById('admin-username').textContent = me.username;
+
+      const data = await api.getAdminOverview();
+      const { kpis, users, vulnerability_leaderboard, recent_projects } = data;
+
       document.getElementById('kpi-users').textContent = kpis.total_users;
-      document.getElementById('kpi-users-sub').textContent = `1 Admin + ${Math.max(0, kpis.total_users - 1)} Users`;
+      document.getElementById('kpi-users-sub').textContent = `${users.filter((u) => u.role === 'admin').length} admin(s) · ${users.filter((u) => u.role === 'user').length} user(s)`;
       document.getElementById('kpi-projects').textContent = kpis.total_projects;
-      document.getElementById('kpi-projects-sub').textContent = `${kpis.optimized_projects} Optimized · ${kpis.pending_projects} Pending`;
+      document.getElementById('kpi-projects-sub').textContent = `${kpis.optimized_projects} optimized · ${kpis.pending_projects} pending`;
       document.getElementById('kpi-score').textContent = kpis.avg_final_score != null ? `${kpis.avg_final_score}/10` : '—';
       document.getElementById('kpi-tokens').textContent = (kpis.total_tokens || 0).toLocaleString();
-      document.getElementById('kpi-cost').textContent = `$${(kpis.total_cost_usd || 0).toFixed(6)} est.`;
+      document.getElementById('kpi-cost').textContent = `$${Number(kpis.total_cost_usd || 0).toFixed(6)} est.`;
 
-      if (vulnerability_leaderboard.length) {
-        document.getElementById('vuln-list').innerHTML = vulnerability_leaderboard.map((item) => {
+      const vulnEl = document.getElementById('vuln-list');
+      if (vulnerability_leaderboard && vulnerability_leaderboard.length) {
+        vulnEl.innerHTML = vulnerability_leaderboard.map((item) => {
           const badge = item.fail_rate_pct > 40
             ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
             : 'border-amber-500/40 bg-amber-500/15 text-amber-300';

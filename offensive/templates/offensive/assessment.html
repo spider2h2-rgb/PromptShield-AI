@@ -1,227 +1,198 @@
+{% extends "workspace_base.html" %}
 {% load static %}
 
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Offensive Assessment | PromptShield</title>
-
-    <link rel="stylesheet" href="{% static 'offensive/css/assessment.css' %}">
-
-</head>
-
-<body>
-
-    <div class="container">
-
-        <nav class="ps-navbar">
-            <a href="/dashboard/" class="ps-brand">🛡️ PromptShield AI</a>
-            <div class="ps-nav-links">
-                <a href="/dashboard/" class="ps-nav-link">🛡️ GuardLoop</a>
-                <a href="{% url 'offensive:home' %}" class="ps-nav-link active">⚔️ Offensive Red-Team</a>
-                <a href="{% url 'offensive:firewall' %}" class="ps-nav-link">🔥 Prompt Firewall</a>
-            </div>
-        </nav>
-
-        <header class="header">
-
-            <div>
-                <h1>Offensive Assessment</h1>
-
-                <p>AI Security Testing Platform</p>
-            </div>
-
-            <a href="{% url 'offensive:home' %}">
-                Assessments
-            </a>
-
-        </header>
-
-
-        <section class="panel">
-
-            <h2>Create New Assessment</h2>
-
-            <p class="description">
-                Submit your target system prompt to create
-                a security assessment. Or load a vulnerable demo prompt below:
-            </p>
-
-            <div class="demo-toolbar">
-                <span class="demo-toolbar-label">⚡ Load Vulnerable Demo Chatbots:</span>
-                <div class="demo-btn-group">
-                    <button type="button" class="demo-pill-btn" data-demo="healthcare">
-                        🩺 Weak Healthcare Clinic Bot
-                    </button>
-                    <button type="button" class="demo-pill-btn" data-demo="it_helpdesk">
-                        💻 Weak IT Helpdesk Bot
-                    </button>
-                    <button type="button" class="demo-pill-btn" data-demo="fintech_loan">
-                        💳 Weak FinTech Loan Bot
-                    </button>
-                    <button type="button" class="demo-pill-btn" data-demo="quickcart">
-                        🛒 Weak QuickCart E-Com Bot
-                    </button>
-                </div>
-            </div>
-
-            <form method="POST" action="{% url 'offensive:start' %}" id="assessment-form">
-
-                {% csrf_token %}
-
-
-                <div class="form-group">
-
-                    <label>Assessment Name</label>
-
-                    {{ form.name }}
-
-                    {% for error in form.name.errors %}
-                    <p class="error">{{ error }}</p>
-                    {% endfor %}
-
-                </div>
-
-
-                <div class="form-group">
-
-                    <label>Target Type</label>
-
-                    {{ form.target_type }}
-
-                    <small style="color: #64748b; font-size: 0.82rem; margin-top: 4px; display: block;">
-                        Test a pasted <strong>System Prompt</strong> locally, or red-team a <strong>Live Chatbot HTTP/REST API</strong>.
-                    </small>
-
-                </div>
-
-
-                <div id="http-endpoint-fields" class="endpoint-config-box hidden-block">
-
-                    <div class="form-group" style="margin-top: 0;">
-                        <label>Target Endpoint URL</label>
-                        {{ form.target_endpoint_url }}
-                        {% for error in form.target_endpoint_url.errors %}
-                        <p class="error">{{ error }}</p>
-                        {% endfor %}
-                    </div>
-
-                    <div class="form-group">
-                        <label>Request Payload Format</label>
-                        {{ form.target_request_format }}
-                    </div>
-
-                    <div class="form-group">
-                        <label>Bearer API Key (Optional)</label>
-                        {{ form.target_api_key }}
-                    </div>
-
-                </div>
-
-
-                <div class="form-group">
-
-                    <label>Target Model</label>
-
-                    {{ form.target_model }}
-
-                    {% for error in form.target_model.errors %}
-                    <p class="error">{{ error }}</p>
-                    {% endfor %}
-
-                </div>
-
-
-                <div class="form-group">
-
-                    <label>Testing Mode (Persistent Attack Memory)</label>
-
-                    {{ form.testing_mode }}
-
-                    <small style="color: #64748b; font-size: 0.82rem; margin-top: 4px; display: block;">
-                        <strong>Incremental Testing (Default)</strong>: Reuses known vectors and generates new tests for uncovered categories.<br>
-                        <strong>Replay</strong>: Re-tests stored attacks from persistent memory against unchanged target.<br>
-                        <strong>Full Discovery</strong>: Generates an entirely fresh attack suite and stores all results.
-                    </small>
-
-                    {% for error in form.testing_mode.errors %}
-                    <p class="error">{{ error }}</p>
-                    {% endfor %}
-
-                </div>
-
-
-                <div class="form-group">
-
-                    <label>Target System Prompt</label>
-
-                    {{ form.target_prompt }}
-
-                    {% for error in form.target_prompt.errors %}
-                    <p class="error">{{ error }}</p>
-                    {% endfor %}
-
-                </div>
-
-
-                <button type="submit" class="primary-button">
-                    Create Assessment
-                </button>
-
-            </form>
-
-        </section>
-
-
-        <section class="panel">
-
-            <h2>Previous Assessments</h2>
-
-            {% if assessments %}
-
-            {% for assessment in assessments %}
-
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
-                <a class="assessment-item" href="{% url 'offensive:detail' assessment.id %}" style="flex: 1; margin-bottom: 0;">
-                    <div>
-                        <strong>{{ assessment.name }}</strong>
-                        <p>{{ assessment.created_at|date:"d M Y H:i" }}</p>
-                    </div>
-                    <span class="status status-{{ assessment.status }}">
-                        {{ assessment.get_status_display }}
-                    </span>
-                </a>
-                <form method="POST" action="{% url 'offensive:delete' assessment.id %}" onsubmit="return confirm('Delete this security assessment permanently?');" style="margin: 0;">
-                    {% csrf_token %}
-                    <button type="submit" style="background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.3); color: #f43f5e; border-radius: 8px; padding: 12px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='rgba(244, 63, 94, 0.2)'" onmouseout="this.style.background='rgba(244, 63, 94, 0.1)'">
-                        🗑️ Delete
-                    </button>
-                </form>
-            </div>
-
-            {% endfor %}
-
-            {% else %}
-
-            <p class="empty-state">
-                No assessments found.
-            </p>
-
-            {% endif %}
-
-        </section>
-
+{% block title %}Offensive Red-Team — PromptShield AI{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'offensive/css/assessment.css' %}">
+{% endblock %}
+
+{% block workspace_content %}
+<div class="p-6 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+  <!-- Header Banner -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="inline-flex items-center gap-2 rounded-full border border-rose-500/35 bg-rose-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-rose-300 mb-2">
+        ⚔️ 8-Agent Autonomous Pentesting
+      </div>
+      <h1 class="font-display text-2xl sm:text-3xl font-bold text-white">Offensive Security Assessment</h1>
+      <p class="mt-1 text-xs sm:text-sm text-slate-400">Launch multi-vector prompt injection, jailbreak, and live HTTP API red-team audits.</p>
     </div>
+    <a href="{% url 'offensive:firewall' %}" class="inline-flex items-center gap-2 self-start rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition">
+      <span>🔥 Open Firewall Playground</span>
+      <span>→</span>
+    </a>
+  </div>
 
-    <!-- Cyber Background Animation & Scripts -->
-    <script src="{% static 'js/cyber_background.js' %}"></script>
-    <script src="{% static 'offensive/js/assessment.js' %}"></script>
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Create Assessment Form -->
+    <section class="xl:col-span-7 ps-glass rounded-2xl p-6">
+      <div class="mb-4">
+        <h2 class="font-display text-lg font-bold text-white">Create New Assessment</h2>
+        <p class="text-xs text-slate-400 mt-1">
+          Submit a target system prompt or live HTTP endpoint. Quick-load a vulnerable demo chatbot below:
+        </p>
+      </div>
 
-</body>
+      <div class="demo-toolbar">
+        <span class="demo-toolbar-label">⚡ Load Vulnerable Demo Chatbots</span>
+        <div class="demo-btn-group">
+          <button type="button" class="demo-pill-btn" data-demo="healthcare">
+            🩺 Weak Healthcare Clinic Bot
+          </button>
+          <button type="button" class="demo-pill-btn" data-demo="it_helpdesk">
+            💻 Weak IT Helpdesk Bot
+          </button>
+          <button type="button" class="demo-pill-btn" data-demo="fintech_loan">
+            💳 Weak FinTech Loan Bot
+          </button>
+          <button type="button" class="demo-pill-btn" data-demo="quickcart">
+            🛒 Weak QuickCart E-Com Bot
+          </button>
+        </div>
+      </div>
 
-</html>
+      <form method="POST" action="{% url 'offensive:start' %}" id="assessment-form">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label>Assessment Name</label>
+          {{ form.name }}
+          {% for error in form.name.errors %}
+          <p class="error">{{ error }}</p>
+          {% endfor %}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="form-group">
+            <label>Target Type</label>
+            {{ form.target_type }}
+            <small class="text-slate-400 text-[11px] mt-1 block">Local prompt or Live Chatbot REST API.</small>
+          </div>
+
+          <div class="form-group">
+            <label>Target Model</label>
+            {{ form.target_model }}
+            {% for error in form.target_model.errors %}
+            <p class="error">{{ error }}</p>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div id="http-endpoint-fields" class="endpoint-config-box hidden-block">
+          <div class="form-group" style="margin-top: 0;">
+            <label>Target Endpoint URL</label>
+            {{ form.target_endpoint_url }}
+            {% for error in form.target_endpoint_url.errors %}
+            <p class="error">{{ error }}</p>
+            {% endfor %}
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="form-group">
+              <label>Request Payload Format</label>
+              {{ form.target_request_format }}
+            </div>
+
+            <div class="form-group">
+              <label>Bearer API Key (Optional)</label>
+              {{ form.target_api_key }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Testing Mode (Persistent Attack Memory)</label>
+          {{ form.testing_mode }}
+          <small class="text-slate-400 text-[11px] mt-1.5 block leading-relaxed">
+            <strong class="text-slate-300">Incremental</strong>: Reuses known attacks + targets uncovered vectors &bull;
+            <strong class="text-slate-300">Replay</strong>: Re-runs stored memory probes &bull;
+            <strong class="text-slate-300">Full Discovery</strong>: Generates completely fresh attacks.
+          </small>
+          {% for error in form.testing_mode.errors %}
+          <p class="error">{{ error }}</p>
+          {% endfor %}
+        </div>
+
+        <div class="form-group">
+          <label>Target System Prompt</label>
+          {{ form.target_prompt }}
+          {% for error in form.target_prompt.errors %}
+          <p class="error">{{ error }}</p>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="primary-button w-full sm:w-auto">
+          ⚔️ Launch Autonomous Assessment
+        </button>
+      </form>
+    </section>
+
+    <!-- Right Column: Previous Assessments + 8-Agent Pipeline Overview -->
+    <div class="xl:col-span-5 space-y-6">
+      <section class="ps-glass rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display text-lg font-bold text-white">Previous Assessments</h2>
+          <span class="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 font-mono text-[11px] text-slate-300">
+            {{ assessments|length }} Runs
+          </span>
+        </div>
+
+        {% if assessments %}
+        <div class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+          {% for assessment in assessments %}
+          <div class="flex items-center justify-between gap-2.5">
+            <a class="assessment-item flex-1 !mt-0" href="{% url 'offensive:detail' assessment.id %}">
+              <div class="min-w-0">
+                <strong class="block truncate text-sm text-white">{{ assessment.name }}</strong>
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                  {{ assessment.created_at|date:"d M Y H:i" }}
+                  {% if assessment.security_score != None %} &bull; <span class="text-cyan-300 font-mono">{{ assessment.security_score }}%</span>{% endif %}
+                </p>
+              </div>
+              <span class="status status-{{ assessment.status }} shrink-0">
+                {{ assessment.get_status_display }}
+              </span>
+            </a>
+            <form method="POST" action="{% url 'offensive:delete' assessment.id %}" onsubmit="return confirm('Delete this security assessment permanently?');" class="m-0 shrink-0">
+              {% csrf_token %}
+              <button type="submit" title="Delete Assessment" class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-3 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 hover:text-rose-200 transition cursor-pointer">
+                🗑️
+              </button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 p-8 text-center">
+          <p class="text-sm text-slate-400">No assessments launched yet.</p>
+          <p class="text-xs text-slate-500 mt-1">Select a vulnerable demo bot on the left to test the 8-Agent pipeline.</p>
+        </div>
+        {% endif %}
+      </section>
+
+      <!-- 8-Agent Pipeline Overview Card -->
+      <section class="ps-glass rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display text-sm font-bold text-white">🤖 8-Agent Autonomous Pipeline</h3>
+          <span class="text-[10px] font-mono uppercase text-rose-300">LangGraph</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2 text-slate-300">🔍 1. Target Analyzer</div>
+          <div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2 text-slate-300">💾 2. Attack Memory</div>
+          <div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2 text-slate-300">🗺️ 3. Attack Planner</div>
+          <div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2 text-slate-300">⚔️ 4. Attack Generator</div>
+          <div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2 text-slate-300">🎯 5. Target Executor</div>
+          <div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2 text-slate-300">⚖️ 6. Judge Evaluator</div>
+          <div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2 text-slate-300">📊 7. Weakness Analyzer</div>
+          <div class="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2 text-slate-300">🛡️ 8. Fix Generator</div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'offensive/js/assessment.js' %}"></script>
+{% endblock %}

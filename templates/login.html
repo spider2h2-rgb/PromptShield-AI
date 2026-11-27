@@ -3,96 +3,117 @@
 {% block title %}Sign In — PromptShield AI{% endblock %}
 
 {% block content %}
-<div class="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden">
-  <!-- Ambient Glow -->
-  <div class="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl"></div>
-  <div class="pointer-events-none absolute -bottom-40 right-1/4 h-80 w-80 rounded-full bg-indigo-500/10 blur-3xl"></div>
+<div class="min-h-screen flex flex-col">
+  {% include "partials/header.html" with is_public_nav=True active_nav="login" %}
 
-  <div class="w-full max-w-md relative z-10 space-y-5">
-    <!-- Brand Header -->
-    <div class="text-center mb-6">
-      <div class="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-lg shadow-cyan-500/20 mb-4">
-        <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
-        </svg>
-      </div>
-      <h1 class="text-2xl font-bold tracking-tight text-white">PromptShield AI</h1>
-      <p class="mt-1 text-sm text-slate-400">Multi-Agent LLMOps &amp; Red-Teaming Platform</p>
-    </div>
-
-    <!-- Login Card -->
-    <div class="rounded-2xl border border-slate-800/80 bg-slate-900/75 backdrop-blur-xl p-8 shadow-2xl shadow-black/50">
-      <div class="mb-6">
-        <h2 class="text-lg font-semibold text-white">Sign in to your workspace</h2>
-        <p class="text-xs text-slate-400 mt-1">Authenticate with JWT to access red-teaming operations.</p>
-      </div>
-
-      <!-- Error Alert -->
-      <div id="error-box" class="hidden mb-5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"></div>
-
-      <form id="login-form" class="space-y-5">
+  <main class="flex-1 flex items-center justify-center px-4 py-12 relative overflow-hidden">
+    <div class="w-full max-w-md relative z-10 space-y-5">
+      <!-- Already Logged In Banner (Shown if valid JWT session exists) -->
+      <div id="already-logged-in-banner" class="hidden rounded-2xl border border-cyan-500/40 bg-cyan-500/10 backdrop-blur-xl px-4 py-3 text-xs text-cyan-200 flex items-center justify-between gap-3">
         <div>
-          <label for="username" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
-            Username
-          </label>
-          <input
-            id="username"
-            name="username"
-            type="text"
-            required
-            autocomplete="username"
-            placeholder="operator_01"
-            class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
-          />
+          <span class="font-semibold">Active Session:</span> <span id="active-session-user">—</span>
         </div>
-
-        <div>
-          <label for="password" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
-            Password
-          </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            required
-            autocomplete="current-password"
-            placeholder="••••••••••••"
-            class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
-          />
-        </div>
-
-        <button
-          id="submit-btn"
-          type="submit"
-          class="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-cyan-400 hover:to-indigo-500 focus:outline-none focus:ring-2 focus:ring-cyan-400/50 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
-        >
-          Sign In
-        </button>
-      </form>
-
-      <div class="mt-6 pt-5 border-t border-slate-800/80 text-center text-sm text-slate-400">
-        New to PromptShield AI?
-        <a href="/register/" class="font-medium text-cyan-400 hover:text-cyan-300 transition">
-          Create an account
+        <a href="/dashboard/" class="shrink-0 rounded-lg bg-cyan-500/25 border border-cyan-400/40 px-3 py-1.5 font-semibold text-white hover:bg-cyan-500/35 transition">
+          Go to Dashboard →
         </a>
       </div>
-    </div>
 
-    <p class="text-center text-xs text-slate-500">
-      Secured with JWT Access (60m) + Rotating Refresh Tokens (7d)
-    </p>
-  </div>
+      <!-- Brand Title -->
+      <div class="text-center">
+        <div class="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-lg shadow-cyan-500/25 mb-3">
+          <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
+          </svg>
+        </div>
+        <h1 class="font-display text-2xl font-bold tracking-tight text-white">Operator Workspace Access</h1>
+        <p class="mt-1 text-xs text-slate-400">Multi-Agent LLMOps, Offensive Red-Team &amp; Firewall</p>
+      </div>
+
+      <!-- Login Card -->
+      <div class="ps-glass rounded-2xl p-7 sm:p-8">
+        <!-- Sign In / Register Switcher Tabs -->
+        <div class="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-slate-950/80 p-1 mb-6">
+          <a href="/login/" class="rounded-lg bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 border border-cyan-500/35 py-2 text-center text-xs font-semibold text-cyan-200">
+            🔑 Sign In
+          </a>
+          <a href="/register/" class="rounded-lg py-2 text-center text-xs font-medium text-slate-400 hover:text-white transition">
+            ✨ Create Account
+          </a>
+        </div>
+
+        <div id="error-box" class="hidden mb-5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"></div>
+
+        <form id="login-form" class="space-y-5">
+          <div>
+            <label for="username" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
+              Username
+            </label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              required
+              autocomplete="username"
+              placeholder="operator_01"
+              class="w-full rounded-xl border border-slate-700/80 bg-slate-950/85 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
+            />
+          </div>
+
+          <div>
+            <label for="password" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
+              Password
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••••••"
+              class="w-full rounded-xl border border-slate-700/80 bg-slate-950/85 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
+            />
+          </div>
+
+          <button
+            id="submit-btn"
+            type="submit"
+            class="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-cyan-400 hover:to-indigo-500 focus:outline-none focus:ring-2 focus:ring-cyan-400/50 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+          >
+            Sign In to Workspace
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-slate-800/80 text-center text-xs text-slate-400">
+          New to PromptShield AI?
+          <a href="/register/" class="font-semibold text-cyan-400 hover:text-cyan-300 transition">
+            Create an operator account →
+          </a>
+        </div>
+      </div>
+
+      <p class="text-center text-[11px] text-slate-500">
+        Secured with JWT Access (60m) + Rotating Refresh Tokens (7d)
+      </p>
+    </div>
+  </main>
+
+  {% include "partials/footer.html" %}
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-  // If already logged in with a valid token, go straight to dashboard
+  // Show active session notice if already signed in, while keeping Login/Register accessible
   (async function checkExistingSession() {
-    if (window.PromptShieldAPI.storage.getAccess()) {
+    if (window.PromptShieldAPI && window.PromptShieldAPI.storage.getAccess()) {
       try {
-        await window.PromptShieldAPI.getMe();
-        window.location.replace('/dashboard/');
+        const me = await window.PromptShieldAPI.getMe();
+        const banner = document.getElementById('already-logged-in-banner');
+        const userSpan = document.getElementById('active-session-user');
+        if (banner && userSpan && me && me.username) {
+          userSpan.textContent = me.username;
+          banner.classList.remove('hidden');
+        }
       } catch {
         window.PromptShieldAPI.storage.clear();
       }
@@ -103,28 +124,24 @@
   const errorBox = document.getElementById('error-box');
   const submitBtn = document.getElementById('submit-btn');
 
-  async function doLogin(username, password) {
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
     errorBox.classList.add('hidden');
     errorBox.textContent = '';
     submitBtn.disabled = true;
     submitBtn.textContent = 'Authenticating...';
 
     try {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
       await window.PromptShieldAPI.login({ username, password });
       window.location.replace('/dashboard/');
     } catch (err) {
       errorBox.textContent = err.message || 'Invalid username or password.';
       errorBox.classList.remove('hidden');
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Sign In';
+      submitBtn.textContent = 'Sign In to Workspace';
     }
-  }
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const username = document.getElementById('username').value.trim();
-    const password = document.getElementById('password').value;
-    await doLogin(username, password);
   });
 </script>
 {% endblock %}
