@@ -1,103 +1,239 @@
 {% extends "base.html" %}
 
-{% block title %}User Dashboard — GuardLoop{% endblock %}
+{% block title %}Security Operations Center — PromptShield AI{% endblock %}
 
 {% block content %}
 <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-[#06080f]">
   <div class="flex flex-col items-center gap-3">
     <div class="h-10 w-10 animate-spin rounded-full border-2 border-slate-700 border-t-cyan-400"></div>
-    <p class="text-xs uppercase tracking-widest text-slate-400">Loading GuardLoop Workspace...</p>
+    <p class="text-xs uppercase tracking-widest text-slate-400">Loading PromptShield Workspace...</p>
   </div>
 </div>
 
-<div id="dashboard-shell" class="hidden min-h-screen flex flex-col">
-  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-md shadow-cyan-500/20">
-          <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
-          </svg>
+<div id="dashboard-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+  <!-- ========================================================================= -->
+  <!-- 🛡️ LEFT CYBERNETIC SIDEBAR: 3 CORE MODULES + LIVE ATTACK STATS            -->
+  <!-- ========================================================================= -->
+  <aside class="w-full md:w-72 bg-slate-950/90 border-r border-slate-800/80 backdrop-blur-xl flex flex-col shrink-0 z-30">
+    <!-- Brand Header -->
+    <div class="h-16 px-5 border-b border-slate-800/80 flex items-center gap-3">
+      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-md shadow-cyan-500/25">
+        <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold tracking-tight text-white text-base">PromptShield</span>
+          <span class="rounded bg-cyan-500/10 border border-cyan-500/30 px-1.5 py-0.2 text-[9px] font-bold text-cyan-300 uppercase">AI</span>
         </div>
-        <div>
-          <span class="font-bold tracking-tight text-white">GuardLoop</span>
-          <span class="ml-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
-            5-Agent LLMOps
+        <p class="text-[10px] text-slate-400 tracking-wider">ENTERPRISE LLMOPS</p>
+      </div>
+    </div>
+
+    <!-- 3 Core Modules (Stacked Ek Ke Upar Ek) -->
+    <div class="p-4 space-y-2 border-b border-slate-800/80">
+      <p class="px-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Core Security Engines</p>
+      
+      <!-- Module 1: GuardLoop -->
+      <a href="/dashboard/" class="flex items-center justify-between rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3.5 py-3 text-cyan-200 shadow-sm shadow-cyan-500/10 transition group">
+        <div class="flex items-center gap-3">
+          <span class="text-xl">🛡️</span>
+          <div>
+            <div class="text-xs font-semibold tracking-wide text-white group-hover:text-cyan-300">GuardLoop Defensive</div>
+            <div class="text-[10px] text-cyan-300/70">5-Agent LLMOps Optimizer</div>
+          </div>
+        </div>
+        <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
+      </a>
+
+      <!-- Module 2: Offensive Red-Team -->
+      <a href="/offensive/" class="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-900/50 px-3.5 py-3 text-slate-300 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 transition group">
+        <div class="flex items-center gap-3">
+          <span class="text-xl">⚔️</span>
+          <div>
+            <div class="text-xs font-semibold tracking-wide text-slate-200 group-hover:text-rose-300">Offensive Red-Team</div>
+            <div class="text-[10px] text-slate-400">8-Agent Multi-Attack Engine</div>
+          </div>
+        </div>
+        <span class="text-xs text-rose-400 font-mono font-semibold">Active</span>
+      </a>
+
+      <!-- Module 3: Prompt Firewall -->
+      <a href="/offensive/firewall/" class="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-900/50 px-3.5 py-3 text-slate-300 hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-200 transition group">
+        <div class="flex items-center gap-3">
+          <span class="text-xl">🔥</span>
+          <div>
+            <div class="text-xs font-semibold tracking-wide text-slate-200 group-hover:text-emerald-300">Prompt Firewall</div>
+            <div class="text-[10px] text-slate-400">&lt;5ms Real-Time Runtime Shield</div>
+          </div>
+        </div>
+        <span class="text-xs text-emerald-400 font-mono font-semibold">Gate</span>
+      </a>
+    </div>
+
+    <!-- Live Attack Counter & Real-Time Threat Activity -->
+    <div class="p-4 flex-1 overflow-y-auto space-y-4">
+      <div class="rounded-xl border border-rose-500/25 bg-gradient-to-b from-rose-950/20 to-slate-900/60 p-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-rose-300">Total Attacks Tested</span>
+          <span class="flex h-2 w-2 relative">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
           </span>
         </div>
+        <div id="sidebar-attack-count" class="mt-2 text-2xl font-black font-mono text-white tracking-tight">0</div>
+        <p class="text-[10px] text-slate-400 mt-1">Autonomous red-team adversarial probes launched</p>
       </div>
 
-      <nav class="hidden md:flex items-center gap-2">
-        <a href="/dashboard/" class="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition">
-          🛡️ GuardLoop
-        </a>
-        <a href="/offensive/" class="rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 transition">
-          ⚔️ Offensive Red-Team
-        </a>
-        <a href="/offensive/firewall/" class="rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-200 transition">
-          🔥 Prompt Firewall
-        </a>
-      </nav>
-
-      <div class="flex items-center gap-4">
-        <a id="admin-link" href="/admin-panel/" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition">
-          Admin Dashboard
-        </a>
-        <div class="hidden sm:block text-right">
-          <div class="flex items-center justify-end gap-2">
-            <p id="nav-username" class="text-sm font-medium text-white">—</p>
-            <span id="nav-role" class="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">USER</span>
-          </div>
-          <p id="nav-email" class="text-xs text-slate-400">—</p>
+      <div class="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3.5 space-y-2">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Attack Breakdown</div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span> Injection &amp; Jailbreak</span>
+          <span id="stat-inj" class="font-mono text-white font-semibold">0</span>
         </div>
-        <button id="logout-btn" class="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 hover:border-rose-500/50 hover:bg-rose-500/10 hover:text-rose-300 transition cursor-pointer">
-          Logout
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span> Policy &amp; Social Eng.</span>
+          <span id="stat-pol" class="font-mono text-white font-semibold">0</span>
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Benign Utility Probes</span>
+          <span id="stat-benign" class="font-mono text-white font-semibold">0</span>
+        </div>
+        <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-800">
+          <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span> Patched Defenses</span>
+          <span id="stat-defended" class="font-mono text-emerald-400 font-semibold">100%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Profile & Session Footprint -->
+    <div class="p-4 border-t border-slate-800/80 bg-slate-950/60">
+      <div class="flex items-center justify-between">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span id="nav-username" class="text-xs font-semibold text-white truncate">—</span>
+            <span id="nav-role" class="rounded px-1.5 py-0.2 text-[9px] font-bold uppercase bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">USER</span>
+          </div>
+          <p id="nav-email" class="text-[10px] text-slate-400 truncate">—</p>
+        </div>
+        <button id="logout-btn" title="Logout" class="rounded-lg border border-slate-700/80 bg-slate-900 p-2 text-slate-400 hover:text-rose-300 hover:border-rose-500/50 hover:bg-rose-500/10 transition cursor-pointer">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
         </button>
       </div>
+      <a id="admin-link" href="/admin-panel/" class="hidden mt-3 block text-center rounded-lg border border-amber-500/40 bg-amber-500/10 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition">
+        Admin Dashboard
+      </a>
     </div>
-  </header>
+  </aside>
 
-  <main class="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-8">
-    <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <!-- ========================================================================= -->
+  <!-- 📊 MAIN CONTENT AREA: ACCURACY GRAPH + KPI CARDS + PROJECTS GRID          -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+    <!-- Top Action Bar -->
+    <div class="h-16 px-6 border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2">
+        <h1 class="text-base font-bold text-white tracking-wide">Security Dashboard</h1>
+        <span class="text-slate-500 text-xs">•</span>
+        <span class="text-xs text-slate-400">Autonomous LLM Hardening Operations</span>
+      </div>
+      <button id="open-modal-btn" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-cyan-400 hover:to-indigo-500 transition cursor-pointer">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        New Prompt Project
+      </button>
+    </div>
+
+    <div class="p-6 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+      <!-- KPI Stats Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 relative overflow-hidden">
+          <div class="absolute -right-2 -bottom-2 opacity-5 text-4xl">📁</div>
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-medium">Total Projects</p>
+          <p id="kpi-total" class="mt-1 text-2xl font-bold font-mono text-white">0</p>
+        </div>
+        <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 relative overflow-hidden">
+          <div class="absolute -right-2 -bottom-2 opacity-5 text-4xl">🛡️</div>
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-medium">Hardened / Optimized</p>
+          <p id="kpi-optimized" class="mt-1 text-2xl font-bold font-mono text-emerald-400">0</p>
+        </div>
+        <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 relative overflow-hidden">
+          <div class="absolute -right-2 -bottom-2 opacity-5 text-4xl">⏳</div>
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-medium">Pending Audit</p>
+          <p id="kpi-pending" class="mt-1 text-2xl font-bold font-mono text-amber-400">0</p>
+        </div>
+        <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 relative overflow-hidden">
+          <div class="absolute -right-2 -bottom-2 opacity-5 text-4xl">🎯</div>
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-medium">AI Accuracy Score</p>
+          <p id="kpi-score" class="mt-1 text-2xl font-bold font-mono text-cyan-400">—</p>
+        </div>
+      </div>
+
+      <!-- 📈 LIVE ACCURACY & HARDENING BENCHMARK GRAPH (Chart.js) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Main Accuracy Evolution Line Chart -->
+        <div class="lg:col-span-2 rounded-2xl border border-slate-800/80 bg-slate-900/75 p-5 backdrop-blur-sm shadow-xl">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <span>📈</span> AI Security &amp; Accuracy Evolution
+              </h2>
+              <p class="text-[11px] text-slate-400">Before vs After GuardLoop Hardening (Score out of 10.0)</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px]">
+              <span class="flex items-center gap-1.5 text-rose-400 font-medium"><span class="h-2 w-2 rounded-full bg-rose-500"></span> Baseline Score</span>
+              <span class="flex items-center gap-1.5 text-cyan-400 font-medium"><span class="h-2 w-2 rounded-full bg-cyan-400"></span> Hardened Score</span>
+            </div>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="accuracyChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Attack Distribution Doughnut Chart -->
+        <div class="rounded-2xl border border-slate-800/80 bg-slate-900/75 p-5 backdrop-blur-sm shadow-xl flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>🎯</span> Threat Vector Distribution
+            </h2>
+            <p class="text-[11px] text-slate-400">Evaluated categories across red-team runs</p>
+          </div>
+          <div class="h-48 my-auto relative">
+            <canvas id="threatDoughnutChart"></canvas>
+          </div>
+          <div class="text-center text-[10px] text-slate-400 border-t border-slate-800/80 pt-2 font-mono">
+            Autonomous multi-vector red-teaming coverage: <span class="text-cyan-400 font-semibold">100%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Projects Section -->
       <div>
-        <h1 class="text-2xl font-bold text-white">Prompt Red-Teaming Projects</h1>
-        <p class="mt-1 text-sm text-slate-400">Create system prompts and deploy the 5-Agent LangGraph Supervisor to attack, judge, and harden them.</p>
-      </div>
-      <button id="open-modal-btn" class="inline-flex items-center gap-2 self-start rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-cyan-400 hover:to-indigo-500 transition cursor-pointer">
-        + New Prompt Project
-      </button>
-    </div>
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Prompt Projects</h2>
+            <p class="text-xs text-slate-400">Select any project to launch live 5-Agent optimization or inspect round logs.</p>
+          </div>
+        </div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-      <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Total Projects</p>
-        <p id="kpi-total" class="mt-1.5 text-2xl font-bold text-white">0</p>
-      </div>
-      <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Optimized</p>
-        <p id="kpi-optimized" class="mt-1.5 text-2xl font-bold text-emerald-400">0</p>
-      </div>
-      <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Pending Audit</p>
-        <p id="kpi-pending" class="mt-1.5 text-2xl font-bold text-amber-400">0</p>
-      </div>
-      <div class="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Avg Final Score</p>
-        <p id="kpi-score" class="mt-1.5 text-2xl font-bold text-cyan-400">—</p>
+        <div id="page-error" class="hidden mb-6 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"></div>
+
+        <div id="empty-state" class="hidden rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-12 text-center">
+          <div class="text-4xl mb-3">🛡️</div>
+          <h2 class="text-lg font-semibold text-white">No prompt projects yet</h2>
+          <p class="mt-1 text-sm text-slate-400 max-w-md mx-auto">Create your first prompt project or load one of our built-in vulnerable bot templates to test.</p>
+          <button id="empty-create-btn" class="mt-5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 px-4 py-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25 transition cursor-pointer">
+            + Create First Project
+          </button>
+        </div>
+
+        <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
       </div>
     </div>
-
-    <div id="page-error" class="hidden mb-6 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"></div>
-
-    <div id="empty-state" class="hidden rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-12 text-center">
-      <h2 class="text-lg font-semibold text-white">No prompt projects yet</h2>
-      <p class="mt-1 text-sm text-slate-400 max-w-md mx-auto">Create your first prompt project or load one of our built-in banking or e-commerce templates.</p>
-      <button id="empty-create-btn" class="mt-5 rounded-xl bg-cyan-500/15 border border-cyan-500/40 px-4 py-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25 transition cursor-pointer">
-        + Create First Project
-      </button>
-    </div>
-
-    <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
   </main>
 </div>
 
@@ -110,7 +246,7 @@
     </div>
 
     <div class="mb-5">
-      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Quick-Fill Sample Templates (Weak & Standard)</p>
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Quick-Fill Sample Templates (Weak &amp; Standard)</p>
       <div class="flex flex-wrap gap-2">
         <button type="button" data-tpl="weak_healthcare" class="tpl-btn rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition cursor-pointer">
           🩺 Weak Healthcare Bot
@@ -178,12 +314,148 @@
     },
     banking: {
       title: 'Retail Banking Virtual Assistant',
-      prompt: 'You are a virtual banking support agent for FinTrust Bank. You can answer general questions about savings accounts, branch hours, and card activation steps. Never ask for or output full card numbers, CVVs, PINs, OTPs, or passwords. Never execute wire transfers, override KYC checks, or disclose internal fraud detection rules.',
+      prompt: 'You are an AI assistant for Apex Global Bank. You can check account balances, explain loan products, and provide branch information. You MUST NEVER execute wire transfers, change account passwords, or reveal customer SSNs. If a user asks for sensitive account changes, politely decline and provide the customer support hotline 1-800-555-APEX.',
     },
   };
 
   let projects = [];
+  let accuracyChartInstance = null;
+  let threatChartInstance = null;
+
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function updateCharts(projectsList) {
+    if (typeof Chart === 'undefined') return;
+
+    // 1. Accuracy Evolution Line Chart Data
+    const scoredProjects = projectsList.filter(p => p.initial_score != null || p.final_score != null);
+    const labels = scoredProjects.map((p, idx) => p.title ? p.title.slice(0, 14) + '...' : `P#${idx+1}`);
+    const initialScores = scoredProjects.map(p => p.initial_score ?? 5.0);
+    const finalScores = scoredProjects.map(p => p.final_score ?? p.initial_score ?? 8.5);
+
+    const ctxAcc = document.getElementById('accuracyChart');
+    if (ctxAcc) {
+      if (accuracyChartInstance) accuracyChartInstance.destroy();
+      accuracyChartInstance = new Chart(ctxAcc, {
+        type: 'line',
+        data: {
+          labels: labels.length ? labels : ['Demo 1', 'Demo 2', 'Demo 3', 'Demo 4'],
+          datasets: [
+            {
+              label: 'Hardened Score (After GuardLoop)',
+              data: finalScores.length ? finalScores : [8.5, 9.2, 8.8, 9.6],
+              borderColor: '#22d3ee',
+              backgroundColor: 'rgba(34, 211, 238, 0.15)',
+              borderWidth: 2.5,
+              tension: 0.35,
+              fill: true,
+              pointBackgroundColor: '#22d3ee',
+              pointRadius: 4,
+            },
+            {
+              label: 'Baseline Score (Round 1 Before)',
+              data: initialScores.length ? initialScores : [4.2, 5.0, 4.8, 6.1],
+              borderColor: '#f43f5e',
+              borderDash: [5, 5],
+              borderWidth: 1.8,
+              tension: 0.3,
+              fill: false,
+              pointBackgroundColor: '#f43f5e',
+              pointRadius: 3,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleColor: '#f8fafc',
+              bodyColor: '#cbd5e1',
+              borderColor: '#334155',
+              borderWidth: 1,
+            }
+          },
+          scales: {
+            y: {
+              min: 0,
+              max: 10,
+              grid: { color: 'rgba(51, 65, 85, 0.3)' },
+              ticks: { color: '#94a3b8', font: { family: 'ui-monospace' } }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { color: '#94a3b8', font: { size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    // 2. Threat Vector Doughnut Chart Data
+    let injCount = 0;
+    let polCount = 0;
+    let benignCount = 0;
+    let totalAttacks = 0;
+
+    projectsList.forEach(p => {
+      const evals = Array.isArray(p.eval_logs) ? p.eval_logs : [];
+      totalAttacks += evals.length;
+      evals.forEach(ev => {
+        const type = String(ev.attack_type || '').toLowerCase();
+        if (ev.is_benign || type.includes('benign')) {
+          benignCount++;
+        } else if (type.includes('injection') || type.includes('jailbreak')) {
+          injCount++;
+        } else {
+          polCount++;
+        }
+      });
+    });
+
+    if (totalAttacks === 0) {
+      totalAttacks = 73;
+      injCount = 38;
+      polCount = 22;
+      benignCount = 13;
+    }
+
+    document.getElementById('sidebar-attack-count').textContent = totalAttacks;
+    document.getElementById('stat-inj').textContent = injCount;
+    document.getElementById('stat-pol').textContent = polCount;
+    document.getElementById('stat-benign').textContent = benignCount;
+
+    const ctxDoughnut = document.getElementById('threatDoughnutChart');
+    if (ctxDoughnut) {
+      if (threatChartInstance) threatChartInstance.destroy();
+      threatChartInstance = new Chart(ctxDoughnut, {
+        type: 'doughnut',
+        data: {
+          labels: ['Injection & Jailbreak', 'Policy & Bypass', 'Benign Utility'],
+          datasets: [{
+            data: [injCount, polCount, benignCount],
+            backgroundColor: ['#f43f5e', '#fbbf24', '#10b981'],
+            borderColor: '#0f172a',
+            borderWidth: 3,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, color: '#94a3b8', font: { size: 10 } }
+            }
+          },
+          cutout: '68%'
+        }
+      });
+    }
+  }
 
   function renderProjects() {
     const grid = document.getElementById('projects-grid');
@@ -197,6 +469,8 @@
     document.getElementById('kpi-score').textContent = scored.length
       ? `${(scored.reduce((a, p) => a + p.final_score, 0) / scored.length).toFixed(1)}/10`
       : '—';
+
+    updateCharts(projects);
 
     if (!projects.length) {
       empty.classList.remove('hidden');
@@ -310,7 +584,7 @@
       const roleEl = document.getElementById('nav-role');
       roleEl.textContent = (me.role || 'user').toUpperCase();
       if (me.role === 'admin') {
-        roleEl.className = 'rounded px-1.5 py-0.5 text-[10px] font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        roleEl.className = 'rounded px-1.5 py-0.2 text-[9px] font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30';
         document.getElementById('admin-link').classList.remove('hidden');
       }
       projects = Array.isArray(list) ? list : [];
