@@ -117,9 +117,13 @@ class PromptProjectDetailView(APIView):
         return Response(PromptProjectSerializer(project).data, status=status.HTTP_200_OK)
 
     def delete(self, request, pk):
-        project = get_object_or_404(PromptProject, pk=pk, user=request.user)
+        # Admin can delete any project; regular user can delete their own project
+        if getattr(request.user, 'role', '') == 'admin' or getattr(request.user, 'is_staff', False):
+            project = get_object_or_404(PromptProject, pk=pk)
+        else:
+            project = get_object_or_404(PromptProject, pk=pk, user=request.user)
         project.delete()
-        return Response({'message': 'Prompt project deleted.'}, status=status.HTTP_204_NO_CONTENT)
+        return Response({'message': 'Prompt project deleted.', 'id': pk}, status=status.HTTP_200_OK)
 
 
 class PromptProjectOptimizeView(APIView):

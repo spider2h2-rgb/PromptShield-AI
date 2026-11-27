@@ -186,23 +186,23 @@
 
             {% for assessment in assessments %}
 
-            <a class="assessment-item" href="{% url 'offensive:detail' assessment.id %}">
-
-                <div>
-
-                    <strong>{{ assessment.name }}</strong>
-
-                    <p>
-                        {{ assessment.created_at|date:"d M Y H:i" }}
-                    </p>
-
-                </div>
-
-                <span class="status status-{{ assessment.status }}">
-                    {{ assessment.get_status_display }}
-                </span>
-
-            </a>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
+                <a class="assessment-item" href="{% url 'offensive:detail' assessment.id %}" style="flex: 1; margin-bottom: 0;">
+                    <div>
+                        <strong>{{ assessment.name }}</strong>
+                        <p>{{ assessment.created_at|date:"d M Y H:i" }}</p>
+                    </div>
+                    <span class="status status-{{ assessment.status }}">
+                        {{ assessment.get_status_display }}
+                    </span>
+                </a>
+                <form method="POST" action="{% url 'offensive:delete' assessment.id %}" onsubmit="return confirm('Delete this security assessment permanently?');" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" style="background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.3); color: #f43f5e; border-radius: 8px; padding: 12px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='rgba(244, 63, 94, 0.2)'" onmouseout="this.style.background='rgba(244, 63, 94, 0.1)'">
+                        🗑️ Delete
+                    </button>
+                </form>
+            </div>
 
             {% endfor %}
 

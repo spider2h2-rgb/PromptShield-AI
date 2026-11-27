@@ -28,6 +28,14 @@ from .services.report_service import (
 
 
 @login_required
+def delete_assessment(request, assessment_id):
+    assessment = get_object_or_404(Assessment, id=assessment_id, user=request.user)
+    if request.method == "POST":
+        assessment.delete()
+    return redirect("offensive:home")
+
+
+@login_required
 def assessment_home(request):
 
     assessments = Assessment.objects.filter(

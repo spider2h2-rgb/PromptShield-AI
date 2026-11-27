@@ -15,6 +15,12 @@ urlpatterns = [
     ),
 
     path(
+        "<uuid:assessment_id>/delete/",
+        views.delete_assessment,
+        name="delete"
+    ),
+
+    path(
         "start/",
         views.start_assessment,
         name="start"

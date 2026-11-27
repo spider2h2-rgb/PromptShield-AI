@@ -105,7 +105,8 @@
               <th class="py-2 pr-4">Owner</th>
               <th class="py-2 pr-4">Status</th>
               <th class="py-2 pr-4">Score</th>
-              <th class="py-2">Tokens</th>
+              <th class="py-2 pr-4">Tokens</th>
+              <th class="py-2 text-right">Action</th>
             </tr>
           </thead>
           <tbody id="projects-tbody" class="divide-y divide-slate-800/70"></tbody>
@@ -183,10 +184,34 @@
               <td class="py-2.5 pr-4 text-slate-300">${esc(p.owner)}</td>
               <td class="py-2.5 pr-4"><span class="rounded-full border px-2 py-0.5 text-[10px] font-semibold ${sCls}">${esc(p.status)}</span></td>
               <td class="py-2.5 pr-4 font-mono text-slate-200">${p.initial_score ?? '—'} → ${p.final_score ?? '—'}</td>
-              <td class="py-2.5 font-mono text-slate-400">${(p.total_tokens || 0).toLocaleString()}</td>
+              <td class="py-2.5 pr-4 font-mono text-slate-400">${(p.total_tokens || 0).toLocaleString()}</td>
+              <td class="py-2.5 text-right">
+                <button type="button" data-del="${p.id}" class="admin-del-btn rounded border border-slate-800 bg-slate-950 px-2 py-1 text-[11px] text-slate-400 hover:border-rose-500/50 hover:bg-rose-500/10 hover:text-rose-300 transition cursor-pointer">
+                  🗑️ Delete
+                </button>
+              </td>
             </tr>`;
           }).join('')
-        : '<tr><td colspan="5" class="py-4 text-slate-500">No projects created yet.</td></tr>';
+        : '<tr><td colspan="6" class="py-4 text-slate-500">No projects created yet.</td></tr>';
+
+      document.querySelectorAll('.admin-del-btn').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          const id = Number(btn.dataset.del);
+          if (!id) return;
+          if (!window.confirm('Admin Action: Delete this prompt project permanently?')) return;
+          btn.disabled = true;
+          btn.textContent = 'Deleting...';
+          try {
+            await api.deletePrompt(id);
+            btn.closest('tr')?.remove();
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = '🗑️ Delete';
+            alert(err.message || 'Failed to delete project.');
+          }
+        });
+      });
 
       document.getElementById('auth-gate').classList.add('hidden');
       document.getElementById('admin-shell').classList.remove('hidden');
