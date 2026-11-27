@@ -1,0 +1,213 @@
+/* ==========================================================================
+   PromptShield AI — Cybernetic Animated Background & Aurora FX
+   High-performance, GPU-accelerated cyber shield aesthetic
+   ========================================================================== */
+
+:root {
+    --cyber-cyan: #06b6d4;
+    --cyber-blue: #3b82f6;
+    --cyber-indigo: #6366f1;
+    --cyber-purple: #8b5cf6;
+    --cyber-emerald: #10b981;
+    --cyber-bg: #06080f;
+    --cyber-card-bg: rgba(15, 23, 42, 0.72);
+    --cyber-border: rgba(56, 189, 248, 0.15);
+}
+
+/* Background Wrapper */
+.cyber-bg-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+    background-color: var(--cyber-bg);
+}
+
+/* Animated Cyber Grid */
+.cyber-bg-grid {
+    position: absolute;
+    inset: -50px;
+    background-image: 
+        linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: cyberGridDrift 40s linear infinite;
+    transform: perspective(600px) rotateX(10deg);
+    transform-origin: center top;
+    opacity: 0.85;
+}
+
+@keyframes cyberGridDrift {
+    0% {
+        background-position: 0 0;
+    }
+    100% {
+        background-position: 40px 40px;
+    }
+}
+
+/* Interactive Particle Canvas */
+#cyber-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+/* Ambient Floating Glowing Orbs (Aurora effect) */
+.cyber-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.45;
+    pointer-events: none;
+    z-index: 0;
+    mix-blend-mode: screen;
+    will-change: transform, opacity;
+}
+
+.cyber-orb-1 {
+    width: 450px;
+    height: 450px;
+    top: -100px;
+    left: 15%;
+    background: radial-gradient(circle, rgba(6, 182, 212, 0.45) 0%, rgba(6, 182, 212, 0) 70%);
+    animation: floatOrb1 18s ease-in-out infinite alternate;
+}
+
+.cyber-orb-2 {
+    width: 500px;
+    height: 500px;
+    bottom: -150px;
+    right: 10%;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.4) 0%, rgba(99, 102, 241, 0) 70%);
+    animation: floatOrb2 22s ease-in-out infinite alternate;
+}
+
+.cyber-orb-3 {
+    width: 380px;
+    height: 380px;
+    top: 40%;
+    left: 60%;
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.3) 0%, rgba(139, 92, 246, 0) 70%);
+    animation: floatOrb3 20s ease-in-out infinite alternate;
+}
+
+.cyber-orb-4 {
+    width: 320px;
+    height: 320px;
+    bottom: 25%;
+    left: 5%;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, rgba(16, 185, 129, 0) 70%);
+    animation: floatOrb4 24s ease-in-out infinite alternate;
+}
+
+/* Radar / Shield Scanline Wave */
+.cyber-scanline {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 120px;
+    background: linear-gradient(
+        180deg,
+        rgba(6, 182, 212, 0) 0%,
+        rgba(6, 182, 212, 0.05) 50%,
+        rgba(56, 189, 248, 0.12) 98%,
+        rgba(56, 189, 248, 0.35) 100%
+    );
+    box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
+    animation: scanSweep 8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    z-index: 2;
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+@keyframes scanSweep {
+    0% {
+        top: -120px;
+        opacity: 0;
+    }
+    15% {
+        opacity: 0.7;
+    }
+    85% {
+        opacity: 0.7;
+    }
+    100% {
+        top: 105vh;
+        opacity: 0;
+    }
+}
+
+/* Orb Movement Keyframes */
+@keyframes floatOrb1 {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(80px, 60px, 0) scale(1.12);
+    }
+    100% {
+        transform: translate3d(-40px, 100px, 0) scale(0.95);
+    }
+}
+
+@keyframes floatOrb2 {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(-70px, -90px, 0) scale(1.08);
+    }
+    100% {
+        transform: translate3d(50px, -40px, 0) scale(0.92);
+    }
+}
+
+@keyframes floatOrb3 {
+    0% {
+        transform: translate3d(0, 0, 0) scale(0.95);
+    }
+    50% {
+        transform: translate3d(-100px, 50px, 0) scale(1.15);
+    }
+    100% {
+        transform: translate3d(60px, -70px, 0) scale(1);
+    }
+}
+
+@keyframes floatOrb4 {
+    0% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(90px, -60px, 0) scale(1.2);
+    }
+    100% {
+        transform: translate3d(-30px, -80px, 0) scale(0.9);
+    }
+}
+
+/* High-Tech Glassmorphic Cards & Panels Enhancer */
+.glass-cyber-panel {
+    background: rgba(15, 23, 42, 0.78) !important;
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid rgba(56, 189, 248, 0.16) !important;
+    box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.65), 
+                0 0 25px -5px rgba(6, 182, 212, 0.08) !important;
+    position: relative;
+    z-index: 10;
+}
+
+/* Foreground content should stay above background */
+body > *:not(.cyber-bg-container) {
+    position: relative;
+    z-index: 5;
+}

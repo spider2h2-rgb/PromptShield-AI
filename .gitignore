@@ -1,0 +1,17 @@
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.db
+.env
+.env.*
+!.env.example
+*.log
+*.bak
+offensive/memory/*.bak
+agents.zip
+staticfiles/
+.vscode/
+.idea/
+.DS_Store

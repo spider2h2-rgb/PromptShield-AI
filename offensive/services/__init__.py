@@ -1,0 +1,3 @@
+"""
+Offensive Assessment service package.
+"""

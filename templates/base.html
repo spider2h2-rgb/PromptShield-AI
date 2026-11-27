@@ -1,0 +1,39 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}PromptShield AI — Multi-Agent LLMOps &amp; Red-Teaming{% endblock %}</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="{% static 'css/cyber_background.css' %}">
+  <style>
+    @layer base {
+      body {
+        background-color: #06080f;
+        color: #e2e8f0;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen bg-[#06080f] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200 relative">
+  <!-- Interactive Cybernetic Animated Background -->
+  <div class="cyber-bg-container" aria-hidden="true">
+    <div class="cyber-bg-grid"></div>
+    <div class="cyber-orb cyber-orb-1"></div>
+    <div class="cyber-orb cyber-orb-2"></div>
+    <div class="cyber-orb cyber-orb-3"></div>
+    <div class="cyber-orb cyber-orb-4"></div>
+    <div class="cyber-scanline"></div>
+    <canvas id="cyber-canvas"></canvas>
+  </div>
+
+  {% block content %}{% endblock %}
+
+  <script src="{% static 'js/cyber_background.js' %}"></script>
+  <script src="{% static 'js/api.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

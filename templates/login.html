@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In — PromptShield AI{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden">
+  <!-- Ambient Glow -->
+  <div class="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl"></div>
+  <div class="pointer-events-none absolute -bottom-40 right-1/4 h-80 w-80 rounded-full bg-indigo-500/10 blur-3xl"></div>
+
+  <div class="w-full max-w-md relative z-10 space-y-5">
+    <!-- Brand Header -->
+    <div class="text-center mb-6">
+      <div class="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-lg shadow-cyan-500/20 mb-4">
+        <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight text-white">PromptShield AI</h1>
+      <p class="mt-1 text-sm text-slate-400">Multi-Agent LLMOps &amp; Red-Teaming Platform</p>
+    </div>
+
+    <!-- Login Card -->
+    <div class="rounded-2xl border border-slate-800/80 bg-slate-900/75 backdrop-blur-xl p-8 shadow-2xl shadow-black/50">
+      <div class="mb-6">
+        <h2 class="text-lg font-semibold text-white">Sign in to your workspace</h2>
+        <p class="text-xs text-slate-400 mt-1">Authenticate with JWT to access red-teaming operations.</p>
+      </div>
+
+      <!-- Error Alert -->
+      <div id="error-box" class="hidden mb-5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"></div>
+
+      <form id="login-form" class="space-y-5">
+        <div>
+          <label for="username" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
+            Username
+          </label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            required
+            autocomplete="username"
+            placeholder="operator_01"
+            class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
+          />
+        </div>
+
+        <div>
+          <label for="password" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
+            Password
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••••••"
+            class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition"
+          />
+        </div>
+
+        <button
+          id="submit-btn"
+          type="submit"
+          class="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-500/20 hover:from-cyan-400 hover:to-indigo-500 focus:outline-none focus:ring-2 focus:ring-cyan-400/50 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+        >
+          Sign In
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-800/80 text-center text-sm text-slate-400">
+        New to PromptShield AI?
+        <a href="/register/" class="font-medium text-cyan-400 hover:text-cyan-300 transition">
+          Create an account
+        </a>
+      </div>
+    </div>
+
+    <p class="text-center text-xs text-slate-500">
+      Secured with JWT Access (60m) + Rotating Refresh Tokens (7d)
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // If already logged in with a valid token, go straight to dashboard
+  (async function checkExistingSession() {
+    if (window.PromptShieldAPI.storage.getAccess()) {
+      try {
+        await window.PromptShieldAPI.getMe();
+        window.location.replace('/dashboard/');
+      } catch {
+        window.PromptShieldAPI.storage.clear();
+      }
+    }
+  })();
+
+  const form = document.getElementById('login-form');
+  const errorBox = document.getElementById('error-box');
+  const submitBtn = document.getElementById('submit-btn');
+
+  async function doLogin(username, password) {
+    errorBox.classList.add('hidden');
+    errorBox.textContent = '';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Authenticating...';
+
+    try {
+      await window.PromptShieldAPI.login({ username, password });
+      window.location.replace('/dashboard/');
+    } catch (err) {
+      errorBox.textContent = err.message || 'Invalid username or password.';
+      errorBox.classList.remove('hidden');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Sign In';
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    await doLogin(username, password);
+  });
+</script>
+{% endblock %}

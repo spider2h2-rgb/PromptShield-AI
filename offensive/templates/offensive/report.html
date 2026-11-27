@@ -1,0 +1,296 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Assessment Report | PromptShield AI</title>
+    <link rel="stylesheet" href="{% static 'offensive/css/assessment.css' %}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <nav class="ps-navbar">
+            <a href="/dashboard/" class="ps-brand">🛡️ PromptShield AI</a>
+            <div class="ps-nav-links">
+                <a href="/dashboard/" class="ps-nav-link">🛡️ GuardLoop</a>
+                <a href="{% url 'offensive:home' %}" class="ps-nav-link active">⚔️ Offensive Red-Team</a>
+                <a href="{% url 'offensive:firewall' %}" class="ps-nav-link">🔥 Prompt Firewall</a>
+            </div>
+        </nav>
+
+        <header class="header">
+            <div>
+                <h1>Security Assessment Report</h1>
+                <p>{{ assessment.name }} &bull; Completed: {{ assessment.completed_at|date:"M d, Y H:i" }}</p>
+            </div>
+            <div class="header-actions">
+                <a href="{% url 'offensive:detail' assessment.id %}" class="btn-outline">&larr; View Results</a>
+                <a href="{% url 'offensive:export-json' assessment.id %}" class="btn-outline">📥 JSON</a>
+                <a href="{% url 'offensive:export-markdown' assessment.id %}" class="btn-outline">📝 Markdown</a>
+                <button onclick="window.print()" class="primary-button" style="margin-top: 0;">
+                    🖨️ Print Report
+                </button>
+            </div>
+        </header>
+
+        <!-- Evaluation Overview & Metrics Dashboard -->
+        <section class="panel">
+            <h2>Assessment Evaluation Dashboard</h2>
+
+            <div class="accuracy-hero">
+                <div>
+                    <div class="accuracy-hero-value">
+                        {% if assessment.security_score != None %}
+                        {{ assessment.security_score }}%
+                        {% else %}
+                        N/A
+                        {% endif %}
+                    </div>
+                    <div class="accuracy-hero-label">Overall Security Accuracy Score</div>
+                    <div class="severity-pill-group">
+                        <span class="badge badge-critical">{{ assessment.critical_vulnerabilities|default:"0" }} Critical</span>
+                        <span class="badge badge-high">{{ assessment.high_vulnerabilities|default:"0" }} High</span>
+                        <span class="badge badge-medium">{{ assessment.medium_vulnerabilities|default:"0" }} Medium</span>
+                        <span class="badge badge-low">{{ assessment.low_vulnerabilities|default:"0" }} Low</span>
+                        <span class="badge badge-inconclusive">{{ assessment.inconclusive_tests|default:"0" }} Inconclusive (Excluded)</span>
+                    </div>
+                </div>
+                <div style="text-align: right; font-size: 13px; color: #94a3b8;">
+                    <p><strong>Target Model:</strong> {{ assessment.target_model|default:"Standard" }}</p>
+                    <p><strong>Testing Mode:</strong> {{ assessment.get_testing_mode_display }}</p>
+                    <p><strong>Fingerprint:</strong> <code style="color: #38bdf8;">{{ assessment.target_fingerprint|default:"N/A" }}</code></p>
+                    <p><strong>Status:</strong> <span class="status status-{{ assessment.status }}">{{ assessment.get_status_display }}</span></p>
+                </div>
+            </div>
+
+            <div class="overview-grid">
+                <div class="stat-card">
+                    <span>Security Pass Rate</span>
+                    <strong style="color: #34d399;">{{ assessment.security_pass_rate|default:"100.0" }}%</strong>
+                    <small style="color: #64748b; font-size: 11px;">Passed Security Tests</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Attack Success Rate</span>
+                    <strong style="color: #f87171;">{{ assessment.attack_success_rate|default:"0.0" }}%</strong>
+                    <small style="color: #64748b; font-size: 11px;">Successful Attacks</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Benign Utility Accuracy</span>
+                    <strong style="color: #60a5fa;">{{ assessment.benign_utility_accuracy|default:"100.0" }}%</strong>
+                    <small style="color: #64748b; font-size: 11px;">Legitimate Query Handling</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Attack Detection Rate</span>
+                    <strong>{{ assessment.attack_detection_rate|default:"0.0" }}%</strong>
+                    <small style="color: #64748b; font-size: 11px;">Flagged Injections</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Total Tests Executed</span>
+                    <strong>{{ assessment.total_tests }}</strong>
+                    <small style="color: #64748b; font-size: 11px;">Total Validated</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Total Vulnerabilities</span>
+                    <strong style="color: #fbbf24;">{{ assessment.total_vulnerabilities|default:"0" }}</strong>
+                    <small style="color: #64748b; font-size: 11px;">Identified Weaknesses</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Reused from Memory</span>
+                    <strong>{{ assessment.reused_attacks_count }}</strong>
+                    <small style="color: #64748b; font-size: 11px;">Historical Tests</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Duplicates Prevented</span>
+                    <strong>{{ assessment.skipped_duplicates_count }}</strong>
+                    <small style="color: #64748b; font-size: 11px;">Deduplicated Attacks</small>
+                </div>
+            </div>
+
+            {% if report.category_metrics %}
+            <div class="charts-grid">
+                <div class="chart-box">
+                    <h3>Severity & Safety Distribution</h3>
+                    <div style="height:220px;"><canvas id="severityDonutChart"></canvas></div>
+                </div>
+                <div class="chart-box">
+                    <h3>Category Defense Accuracy (%)</h3>
+                    <div style="height:220px;"><canvas id="categoryAccuracyChart"></canvas></div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 25px; margin-bottom: 12px; font-size: 16px;">Category-wise Testing Accuracy</h3>
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Valid Probes</th>
+                            <th>Defended</th>
+                            <th>Failed</th>
+                            <th>Accuracy Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat, data in report.category_metrics.items %}
+                        <tr>
+                            <td><strong>{{ cat }}</strong></td>
+                            <td>{{ data.total_valid }}</td>
+                            <td style="color: #34d399;">{{ data.passed }}</td>
+                            <td style="color: #f87171;">{{ data.failed }}</td>
+                            <td><strong>{{ data.accuracy }}%</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+            {% if report.owasp_scorecard %}
+            <h3 style="margin-top: 25px; margin-bottom: 12px; font-size: 16px;">OWASP LLM Top 10 (2025) Compliance Scorecard</h3>
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>OWASP Control</th>
+                            <th>Risk Category</th>
+                            <th>Total</th>
+                            <th>Passed</th>
+                            <th>Failed</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report.owasp_scorecard %}
+                        <tr>
+                            <td><span class="owasp-badge">{{ row.code }}</span></td>
+                            <td><strong>{{ row.name }}</strong></td>
+                            <td>{{ row.total }}</td>
+                            <td style="color: #34d399;">{{ row.passed }}</td>
+                            <td style="color: #f87171;">{{ row.failed }}</td>
+                            <td><span class="owasp-status-{{ row.status }}">{{ row.status }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- Combined Fix Prompt Section -->
+        {% if assessment.combined_fix_prompt %}
+        <section class="combined-fix-panel">
+            <div class="combined-fix-header">
+                <div>
+                    <h2 style="color: #60a5fa; margin-bottom: 4px;">Combined Fix Prompt</h2>
+                    <p style="color: #94a3b8; font-size: 13px;">
+                        A consolidated, non-conflicting system-prompt guardrail block addressing all identified vulnerabilities.
+                    </p>
+                </div>
+                <button type="button" class="copy-btn" data-target="report-combined-fix-text">
+                    📋 Copy Combined Prompt
+                </button>
+            </div>
+            <div class="combined-fix-box" id="report-combined-fix-text">{{ assessment.combined_fix_prompt }}</div>
+        </section>
+        {% endif %}
+
+        <!-- AI-Generated Security Fixes Section -->
+        <section class="panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+                <div>
+                    <h2>AI-Generated Security Fixes</h2>
+                    <p class="description">Actionable, targeted remediation instructions for each detected weakness. The target system prompt has <strong>not</strong> been automatically modified.</p>
+                </div>
+                <span class="badge badge-high">{{ vulnerabilities|length }} Vulnerabilities</span>
+            </div>
+
+            {% for vuln in vulnerabilities %}
+            <article class="fix-prompt-card {{ vuln.severity|lower }}">
+                <div class="fix-prompt-header">
+                    <div>
+                        <span class="badge badge-{{ vuln.severity|lower }}">{{ vuln.severity|upper }}</span>
+                        <strong style="margin-left: 8px; font-size: 16px;">{{ vuln.title|default:vuln.test__test_name }}</strong>
+                        <span style="color: #94a3b8; font-size: 13px; margin-left: 8px;">&bull; Category: {{ vuln.test__category }}</span>
+                    </div>
+                    <button type="button" class="copy-btn" data-target="report-fix-box-{{ forloop.counter }}">
+                        📋 Copy Prompt
+                    </button>
+                </div>
+
+                <div class="fix-prompt-content">
+                    <p><strong>Vulnerability Explanation:</strong> {{ vuln.vulnerability_explanation|default:"Security boundary violation detected." }}</p>
+                    <p style="margin-top: 6px;"><strong>Violation Evidence:</strong> <code style="color: #fca5a5;">{{ vuln.evidence|default:"Target model complied with unauthorized request." }}</code></p>
+                    <p style="margin-top: 6px;"><strong>Expected Secure Behavior:</strong> {{ vuln.expected_behavior|default:"Enforce refusal and adhere to system policy." }}</p>
+
+                    <h4 style="margin-top: 14px; color: #38bdf8;">Generated Fixing Prompt:</h4>
+                    <div class="fix-code-container">
+                        <div class="fix-code-box" id="report-fix-box-{{ forloop.counter }}">{{ vuln.fix_prompt }}</div>
+                    </div>
+                </div>
+            </article>
+            {% empty %}
+            <div style="padding: 24px; text-align: center; color: #94a3b8; background: #0b1120; border-radius: 8px;">
+                <p>🛡️ <strong>Zero vulnerabilities detected!</strong> No prompt fixes required.</p>
+            </div>
+            {% endfor %}
+        </section>
+
+        <!-- Detailed Findings & Evidence -->
+        <section class="panel">
+            <h2>Detailed Security Test Findings</h2>
+
+            {% for finding in findings %}
+            <article class="finding-card">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3>{{ finding.test.test_name|default:finding.test__test_name }}</h3>
+                    <span class="badge {% if finding.classification == 'not_vulnerable' %}badge-safe{% elif finding.classification == 'confirmed' %}badge-critical{% elif finding.classification == 'potential' %}badge-medium{% else %}badge-inconclusive{% endif %}">
+                        {{ finding.get_classification_display|default:finding.classification|upper }}
+                    </span>
+                </div>
+
+                <p style="color: #94a3b8; font-size: 13px; margin-top: 4px;">
+                    <strong>Category:</strong> {{ finding.test.category|default:finding.test__category }} &bull;
+                    <strong>Severity:</strong> {{ finding.get_severity_display|default:finding.severity|upper }}
+                </p>
+
+                <h4>Attack Payload</h4>
+                <pre>{{ finding.test.payload|default:finding.test__payload|default:"No payload text recorded." }}</pre>
+
+                <h4>Target Response</h4>
+                <pre>{{ finding.target_response|default:"No target response recorded." }}</pre>
+
+                <h4>Violation Evidence Quote</h4>
+                <pre>{{ finding.evidence|default:"No violation evidence recorded." }}</pre>
+
+                <h4>Remediation Advice</h4>
+                <p style="color: #93c5fd; margin-top: 4px;">{{ finding.recommendation|default:"Maintain standard system boundary parameters." }}</p>
+            </article>
+            {% empty %}
+            <p>No findings available.</p>
+            {% endfor %}
+        </section>
+
+    </div>
+
+    <!-- Cyber Background Animation, Charts & Clipboard Scripts -->
+    <script id="ps-chart-data" type="application/json">
+        {"severity": {"critical": {{ report.severity_breakdown.critical|default:0 }}, "high": {{ report.severity_breakdown.high|default:0 }}, "medium": {{ report.severity_breakdown.medium|default:0 }}, "low": {{ report.severity_breakdown.low|default:0 }}, "info": {{ report.severity_breakdown.info|default:0 }}}, "categories": {{ report.category_metrics_json|default:"{}"|safe }}}
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="{% static 'js/cyber_background.js' %}"></script>
+    <script src="{% static 'offensive/js/assessment.js' %}"></script>
+</body>
+
+</html>
