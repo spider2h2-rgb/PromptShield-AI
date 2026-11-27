@@ -19,7 +19,7 @@ def get_ollama_base_url() -> str:
 
 
 def get_ollama_model_name() -> str:
-    return os.getenv('OLLAMA_MODEL', 'qwen3:8b').strip()
+    return os.getenv('OLLAMA_MODEL', 'qwen2.5:3b').strip()
 
 
 def get_available_models() -> list[str]:

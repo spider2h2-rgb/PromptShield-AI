@@ -79,7 +79,7 @@ class AssessmentForm(forms.ModelForm):
 
             "target_model": forms.TextInput(attrs={
                 "class": "form-input",
-                "placeholder": "Enter target model (e.g., qwen3:8b)"
+                "placeholder": "Enter target model (e.g., qwen2.5:3b)"
             }),
 
             "testing_mode": forms.Select(attrs={
