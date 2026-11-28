@@ -271,7 +271,7 @@
         brandBadge.className = 'rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider border-amber-500/40 bg-amber-500/15 text-amber-300';
       }
       if (brandSub) brandSub.textContent = 'PromptShield AI • Root Workspace';
-      if (brandLink) brandLink.setAttribute('href', '/admin-panel/');
+      if (brandLink) brandLink.setAttribute('href', '/dashboard/');
     }
 
     const sName = safeEl('nav-username');
@@ -289,7 +289,7 @@
     }
 
     if (isAdmin) {
-      ['sidebar-admin-link', 'sidebar-users-link', 'header-admin-link', 'header-users-link'].forEach(function (id) {
+      ['sidebar-users-link', 'header-users-link'].forEach(function (id) {
         const el = safeEl(id);
         if (el) {
           el.classList.remove('hidden');
