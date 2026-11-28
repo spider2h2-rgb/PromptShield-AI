@@ -6,6 +6,61 @@
     return document.getElementById(id);
   }
 
+  async function authFetchJson(url, options) {
+    const api = window.PromptShieldAPI;
+    const token = api && api.storage ? api.storage.getAccess() : null;
+    const isFormData = typeof FormData !== 'undefined' && options && options.body instanceof FormData;
+    const headers = Object.assign(
+      isFormData ? {} : { 'Content-Type': 'application/json' },
+      token ? { Authorization: `Bearer ${token}` } : {},
+      (options && options.headers) || {}
+    );
+    const res = await fetch(url, Object.assign({}, options || {}, { headers }));
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (_err) {
+      data = null;
+    }
+    if (!res.ok) {
+      const err = new Error((data && (data.detail || data.message)) || `Request failed (${res.status})`);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  const profileApi = {
+    get() {
+      const api = window.PromptShieldAPI;
+      if (api && typeof api.getProfile === 'function') return api.getProfile();
+      if (api && typeof api.getMe === 'function') return api.getMe();
+      return authFetchJson('/api/auth/profile/', { method: 'GET' });
+    },
+    update(payload) {
+      const api = window.PromptShieldAPI;
+      if (api && typeof api.updateProfile === 'function') return api.updateProfile(payload);
+      return authFetchJson('/api/auth/profile/', { method: 'PATCH', body: JSON.stringify(payload) });
+    },
+    uploadAvatar(file) {
+      const api = window.PromptShieldAPI;
+      if (api && typeof api.uploadAvatar === 'function') return api.uploadAvatar(file);
+      const form = new FormData();
+      form.append('avatar', file);
+      return authFetchJson('/api/auth/profile/avatar/', { method: 'POST', body: form });
+    },
+    removeAvatar() {
+      const api = window.PromptShieldAPI;
+      if (api && typeof api.removeAvatar === 'function') return api.removeAvatar();
+      return authFetchJson('/api/auth/profile/avatar/', { method: 'DELETE' });
+    },
+    changePassword(payload) {
+      const api = window.PromptShieldAPI;
+      if (api && typeof api.changePassword === 'function') return api.changePassword(payload);
+      return authFetchJson('/api/auth/change-password/', { method: 'POST', body: JSON.stringify(payload) });
+    },
+  };
+
   function showBanner(boxId, message, isError) {
     const box = safeEl(boxId);
     if (!box) return;
@@ -104,7 +159,7 @@
       uploadBtn.disabled = true;
       uploadBtn.textContent = 'Uploading...';
       try {
-        const updated = await window.PromptShieldAPI.uploadAvatar(file);
+        const updated = await profileApi.uploadAvatar(file);
         fileInput.value = '';
         renderProfile(updated);
         showBanner('avatar-feedback', 'Profile photo updated successfully.', false);
@@ -119,7 +174,7 @@
     removeBtn.addEventListener('click', async () => {
       removeBtn.disabled = true;
       try {
-        const updated = await window.PromptShieldAPI.removeAvatar();
+        const updated = await profileApi.removeAvatar();
         fileInput.value = '';
         renderProfile(updated);
         showBanner('avatar-feedback', 'Profile photo removed.', false);
@@ -135,7 +190,7 @@
       saveBtn.disabled = true;
       saveBtn.textContent = 'Saving...';
       try {
-        const updated = await window.PromptShieldAPI.updateProfile({
+        const updated = await profileApi.update({
           username: safeEl('profile-username').value.trim(),
           email: safeEl('profile-email').value.trim(),
         });
@@ -162,7 +217,7 @@
       btn.disabled = true;
       btn.textContent = 'Updating...';
       try {
-        await window.PromptShieldAPI.changePassword({
+        await profileApi.changePassword({
           current_password: cur,
           new_password: nw,
           confirm_password: conf,
@@ -186,7 +241,7 @@
     }
 
     try {
-      const me = await api.getProfile();
+      const me = await profileApi.get();
       api.syncSession().catch(() => {});
       bindHandlers();
       renderProfile(me);

@@ -20,6 +20,52 @@
     return document.getElementById(id);
   }
 
+  async function authFetchJson(url, options) {
+    const api = window.PromptShieldAPI;
+    const token = api && api.storage ? api.storage.getAccess() : null;
+    const headers = Object.assign(
+      { 'Content-Type': 'application/json' },
+      token ? { Authorization: `Bearer ${token}` } : {},
+      (options && options.headers) || {}
+    );
+    const res = await fetch(url, Object.assign({}, options || {}, { headers }));
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (_err) {
+      data = null;
+    }
+    if (!res.ok) {
+      const err = new Error((data && (data.detail || data.message)) || `Request failed (${res.status})`);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  const usersApi = {
+    list() {
+      const api = window.PromptShieldAPI;
+      if (api && typeof api.adminListUsers === 'function') return api.adminListUsers();
+      return authFetchJson('/api/auth/admin/users/', { method: 'GET' });
+    },
+    create(payload) {
+      const api = window.PromptShieldAPI;
+      if (api && typeof api.adminCreateUser === 'function') return api.adminCreateUser(payload);
+      return authFetchJson('/api/auth/admin/users/', { method: 'POST', body: JSON.stringify(payload) });
+    },
+    update(id, payload) {
+      const api = window.PromptShieldAPI;
+      if (api && typeof api.adminUpdateUser === 'function') return api.adminUpdateUser(id, payload);
+      return authFetchJson(`/api/auth/admin/users/${id}/`, { method: 'PATCH', body: JSON.stringify(payload) });
+    },
+    remove(id) {
+      const api = window.PromptShieldAPI;
+      if (api && typeof api.adminDeleteUser === 'function') return api.adminDeleteUser(id);
+      return authFetchJson(`/api/auth/admin/users/${id}/`, { method: 'DELETE' });
+    },
+  };
+
   function showFeedback(message, isError) {
     const box = safeEl('users-feedback');
     if (!box) return;
@@ -130,7 +176,7 @@
         const nextActive = !(user.is_active !== false);
         btn.disabled = true;
         try {
-          const updated = await window.PromptShieldAPI.adminUpdateUser(id, { is_active: nextActive });
+          const updated = await usersApi.update(id, { is_active: nextActive });
           allUsers = allUsers.map((u) => (Number(u.id) === id ? updated : u));
           renderTable();
           showFeedback(`User "${updated.username}" marked ${updated.is_active ? 'Active' : 'Inactive'} in database.`, false);
@@ -157,7 +203,7 @@
         if (!window.confirm(`Delete user "${user.username}" and all their projects permanently?`)) return;
         btn.disabled = true;
         try {
-          await window.PromptShieldAPI.adminDeleteUser(id);
+          await usersApi.remove(id);
           allUsers = allUsers.filter((u) => Number(u.id) !== id);
           renderTable();
           showFeedback(`User "${user.username}" deleted from database.`, false);
@@ -246,7 +292,7 @@
 
       try {
         if (isEdit) {
-          const updated = await window.PromptShieldAPI.adminUpdateUser(Number(idRaw), payload);
+          const updated = await usersApi.update(Number(idRaw), payload);
           allUsers = allUsers.map((u) => (Number(u.id) === Number(idRaw) ? updated : u));
           if (currentAdmin && Number(updated.id) === Number(currentAdmin.id) && window.PromptShieldShell) {
             currentAdmin = updated;
@@ -254,7 +300,7 @@
           }
           showFeedback(`User "${updated.username}" updated in database.`, false);
         } else {
-          const created = await window.PromptShieldAPI.adminCreateUser(payload);
+          const created = await usersApi.create(payload);
           allUsers = [created, ...allUsers];
           showFeedback(`User "${created.username}" created in database.`, false);
         }
@@ -293,7 +339,7 @@
         return;
       }
 
-      allUsers = await api.adminListUsers();
+      allUsers = await usersApi.list();
       initControls();
       renderTable();
 
