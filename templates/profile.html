@@ -1,0 +1,215 @@
+{% extends "workspace_base.html" %}
+{% load static %}
+
+{% block title %}My Profile &amp; Security — PromptShield AI{% endblock %}
+
+{% block shell_id %}profile-shell{% endblock %}
+{% block shell_class %}hidden{% endblock %}
+
+{% block auth_gate %}
+<div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-[#05070e]">
+  <div class="flex flex-col items-center gap-3">
+    <div class="h-10 w-10 animate-spin rounded-full border-2 border-slate-700 border-t-cyan-400"></div>
+    <p class="text-xs uppercase tracking-widest text-slate-400">Loading Profile Settings...</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block workspace_content %}
+<div class="p-6 md:p-8 space-y-6 max-w-6xl w-full mx-auto">
+  <div>
+    <div class="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-cyan-300 mb-2">
+      👤 Account Profile &amp; Security
+    </div>
+    <h1 class="font-display text-2xl sm:text-3xl font-bold text-white">Profile Settings</h1>
+    <p class="mt-1 text-xs sm:text-sm text-slate-400">Manage your profile photo, account details, and password security.</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Profile Photo -->
+    <section class="lg:col-span-5 ps-glass rounded-2xl p-6 space-y-5">
+      <div>
+        <h2 class="font-display text-base font-bold text-white">Profile Photo</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Shown in the top-right header and sidebar workspace card.</p>
+      </div>
+
+      <div id="avatar-feedback" class="hidden rounded-xl border px-3.5 py-2.5 text-xs"></div>
+
+      <div class="flex flex-col items-center text-center gap-4 py-2">
+        <div class="relative">
+          <img
+            id="profile-avatar-img"
+            src=""
+            alt="Profile Photo Preview"
+            class="hidden h-28 w-28 rounded-2xl object-cover border-2 border-cyan-500/40 shadow-xl shadow-cyan-500/15"
+          />
+          <div
+            id="profile-avatar-letter"
+            class="flex h-28 w-28 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-indigo-600 text-3xl font-bold text-white shadow-xl shadow-cyan-500/20"
+          >
+            A
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <p id="profile-summary-name" class="font-display text-lg font-bold text-white">—</p>
+          <p id="profile-summary-email" class="text-xs text-slate-400">—</p>
+          <div class="flex items-center justify-center gap-2 pt-1">
+            <span id="profile-summary-role" class="rounded border border-cyan-500/30 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-cyan-300">USER</span>
+            <span id="profile-summary-status" class="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">Active</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3 border-t border-slate-800/80 pt-4">
+        <label for="avatar-file-input" class="block text-xs font-medium uppercase tracking-wider text-slate-400">
+          Choose Image (PNG, JPG, WEBP, GIF • Max 3 MB)
+        </label>
+        <input
+          id="avatar-file-input"
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          class="block w-full rounded-xl border border-slate-700/80 bg-slate-950/85 px-3 py-2 text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-cyan-500/20 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-cyan-200 hover:file:bg-cyan-500/30 cursor-pointer"
+        />
+
+        <div class="flex items-center gap-2.5 pt-1">
+          <button
+            id="upload-avatar-btn"
+            type="button"
+            class="flex-1 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:from-cyan-400 hover:to-indigo-500 disabled:opacity-50 transition cursor-pointer"
+          >
+            Upload Photo
+          </button>
+          <button
+            id="remove-avatar-btn"
+            type="button"
+            class="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-rose-300 hover:border-rose-500/50 hover:bg-rose-500/10 disabled:opacity-50 transition cursor-pointer"
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-800/80 pt-4 grid grid-cols-2 gap-3 text-xs">
+        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+          <span class="block text-[10px] uppercase tracking-wider text-slate-500">Joined</span>
+          <span id="profile-joined" class="mt-0.5 block font-mono text-slate-200">—</span>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+          <span class="block text-[10px] uppercase tracking-wider text-slate-500">Last Login</span>
+          <span id="profile-last-login" class="mt-0.5 block font-mono text-slate-200">—</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Account Info + Change Password -->
+    <div class="lg:col-span-7 space-y-6">
+      <!-- Account Information -->
+      <section class="ps-glass rounded-2xl p-6 space-y-4">
+        <div>
+          <h2 class="font-display text-base font-bold text-white">Account Information</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Update your operator username or email address.</p>
+        </div>
+
+        <div id="info-feedback" class="hidden rounded-xl border px-4 py-2.5 text-xs"></div>
+
+        <form id="profile-info-form" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="profile-username" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Username</label>
+              <input
+                id="profile-username"
+                type="text"
+                required
+                minlength="3"
+                class="w-full rounded-xl border border-slate-700/80 bg-slate-950/85 px-4 py-2.5 text-sm text-white focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="profile-email" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Email Address</label>
+              <input
+                id="profile-email"
+                type="email"
+                required
+                class="w-full rounded-xl border border-slate-700/80 bg-slate-950/85 px-4 py-2.5 text-sm text-white focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button
+              id="save-info-btn"
+              type="submit"
+              class="rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:from-cyan-400 hover:to-indigo-500 disabled:opacity-50 transition cursor-pointer"
+            >
+              Save Profile Changes
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Change Password -->
+      <section class="ps-glass rounded-2xl p-6 space-y-4">
+        <div>
+          <h2 class="font-display text-base font-bold text-white">Change Password</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Verify your current password before setting a new password (min 8 characters).</p>
+        </div>
+
+        <div id="pwd-feedback" class="hidden rounded-xl border px-4 py-2.5 text-xs"></div>
+
+        <form id="change-password-form" class="space-y-4">
+          <div>
+            <label for="current-password" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Current Password</label>
+            <input
+              id="current-password"
+              type="password"
+              required
+              autocomplete="current-password"
+              class="w-full rounded-xl border border-slate-700/80 bg-slate-950/85 px-4 py-2.5 text-sm text-white focus:border-cyan-500 focus:outline-none"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="new-password" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">New Password</label>
+              <input
+                id="new-password"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                class="w-full rounded-xl border border-slate-700/80 bg-slate-950/85 px-4 py-2.5 text-sm text-white focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="confirm-password" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Confirm New Password</label>
+              <input
+                id="confirm-password"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                class="w-full rounded-xl border border-slate-700/80 bg-slate-950/85 px-4 py-2.5 text-sm text-white focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button
+              id="save-pwd-btn"
+              type="submit"
+              class="rounded-xl border border-amber-500/40 bg-amber-500/15 px-5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:opacity-50 transition cursor-pointer"
+            >
+              Update Password
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/profile.js' %}"></script>
+{% endblock %}

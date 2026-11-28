@@ -12,6 +12,7 @@ __pycache__/
 offensive/memory/*.bak
 agents.zip
 staticfiles/
+media/
 .vscode/
 .idea/
 .DS_Store

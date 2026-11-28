@@ -1,9 +1,14 @@
 from django.urls import path
 
 from .views import (
+    AdminUserDetailView,
+    AdminUserListCreateView,
+    ChangePasswordView,
     LoginView,
     LogoutView,
     MeView,
+    ProfileAvatarView,
+    ProfileView,
     RegisterView,
     SessionSyncView,
     TokenRefreshView,
@@ -16,4 +21,9 @@ urlpatterns = [
     path('logout/', LogoutView.as_view(), name='auth-logout'),
     path('me/', MeView.as_view(), name='auth-me'),
     path('session-sync/', SessionSyncView.as_view(), name='auth-session-sync'),
+    path('profile/', ProfileView.as_view(), name='auth-profile'),
+    path('profile/avatar/', ProfileAvatarView.as_view(), name='auth-profile-avatar'),
+    path('change-password/', ChangePasswordView.as_view(), name='auth-change-password'),
+    path('admin/users/', AdminUserListCreateView.as_view(), name='admin-users-list-create'),
+    path('admin/users/<int:pk>/', AdminUserDetailView.as_view(), name='admin-users-detail'),
 ]

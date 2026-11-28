@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.db import connection
 
-from users.models import PlatformUser
+from users.models import PlatformUser, ensure_users_schema
 
 CREATE_USERS_TABLE_MYSQL = """
 CREATE TABLE IF NOT EXISTS users (
@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS users (
     refresh_token TEXT NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_login DATETIME NULL
+    last_login DATETIME NULL,
+    profile_image VARCHAR(500) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 """
 
@@ -28,7 +29,8 @@ CREATE TABLE IF NOT EXISTS users (
     refresh_token TEXT NULL,
     is_active BOOLEAN NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    last_login DATETIME NULL
+    last_login DATETIME NULL,
+    profile_image VARCHAR(500) NULL
 );
 """
 
@@ -63,6 +65,7 @@ class Command(BaseCommand):
             elif vendor == 'sqlite':
                 cursor.execute(CREATE_SINGLE_ADMIN_INDEX_SQLITE)
 
+        ensure_users_schema()
         self.stdout.write(self.style.SUCCESS(f'[OK] `users` table verified/created ({vendor}).'))
 
         # Seed default Admin account (hashed password) if not already present

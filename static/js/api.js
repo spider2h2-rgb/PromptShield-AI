@@ -84,8 +84,9 @@ async function refreshAccessToken() {
  * Core HTTP request helper with JWT request/response interception.
  */
 async function apiRequest(url, options = {}, { auth = true, _retry = false } = {}) {
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(options.headers || {}),
   };
 
@@ -328,6 +329,99 @@ const api = {
 
   async getAdminOverview() {
     return apiRequest('/api/prompts/admin/overview/', { method: 'GET' }, { auth: true });
+  },
+
+  // -------------------------------------------------------------------------
+  // Profile & Security Settings APIs (/api/auth/profile*, /change-password/)
+  // -------------------------------------------------------------------------
+
+  async getProfile() {
+    const user = await apiRequest(`${API_BASE}/profile/`, { method: 'GET' }, { auth: true });
+    authStorage.setTokens({ user });
+    return user;
+  },
+
+  async updateProfile({ username, email }) {
+    const user = await apiRequest(
+      `${API_BASE}/profile/`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ username, email }),
+      },
+      { auth: true }
+    );
+    authStorage.setTokens({ user });
+    return user;
+  },
+
+  async uploadAvatar(file) {
+    const form = new FormData();
+    form.append('avatar', file);
+    const user = await apiRequest(
+      `${API_BASE}/profile/avatar/`,
+      {
+        method: 'POST',
+        body: form,
+      },
+      { auth: true }
+    );
+    authStorage.setTokens({ user });
+    return user;
+  },
+
+  async removeAvatar() {
+    const user = await apiRequest(
+      `${API_BASE}/profile/avatar/`,
+      { method: 'DELETE' },
+      { auth: true }
+    );
+    authStorage.setTokens({ user });
+    return user;
+  },
+
+  async changePassword({ current_password, new_password, confirm_password }) {
+    return apiRequest(
+      `${API_BASE}/change-password/`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ current_password, new_password, confirm_password }),
+      },
+      { auth: true }
+    );
+  },
+
+  // -------------------------------------------------------------------------
+  // Admin Users CRUD APIs (/api/auth/admin/users/*)
+  // -------------------------------------------------------------------------
+
+  async adminListUsers() {
+    return apiRequest(`${API_BASE}/admin/users/`, { method: 'GET' }, { auth: true });
+  },
+
+  async adminCreateUser({ username, email, password, role, is_active }) {
+    return apiRequest(
+      `${API_BASE}/admin/users/`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ username, email, password, role, is_active }),
+      },
+      { auth: true }
+    );
+  },
+
+  async adminUpdateUser(id, payload) {
+    return apiRequest(
+      `${API_BASE}/admin/users/${id}/`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+      { auth: true }
+    );
+  },
+
+  async adminDeleteUser(id) {
+    return apiRequest(`${API_BASE}/admin/users/${id}/`, { method: 'DELETE' }, { auth: true });
   },
 };
 

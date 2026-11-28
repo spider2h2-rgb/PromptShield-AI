@@ -6,7 +6,7 @@ from django.conf import settings
 from django.utils import timezone
 from rest_framework import authentication, exceptions
 
-from .models import PlatformUser
+from .models import PlatformUser, ensure_users_schema
 
 
 def _jwt_cfg():
@@ -123,6 +123,7 @@ class PlatformJWTAuthentication(authentication.BaseAuthentication):
         payload = decode_token(token_str, expected_type='access')
         user_id = payload.get('user_id')
 
+        ensure_users_schema()
         try:
             user = PlatformUser.objects.get(id=user_id, is_active=True)
         except PlatformUser.DoesNotExist:

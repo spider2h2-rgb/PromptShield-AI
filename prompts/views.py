@@ -406,6 +406,7 @@ class AdminOverviewView(APIView):
                 'email': u.email,
                 'role': u.role,
                 'is_active': u.is_active,
+                'profile_image': u.profile_image,
                 'project_count': u.project_count,
                 'created_at': u.created_at,
                 'last_login': u.last_login,

@@ -1,0 +1,50 @@
+<!-- Global New Prompt Project Modal -->
+<div id="project-modal" class="hidden fixed inset-0 z-[60] items-center justify-center bg-black/75 backdrop-blur-sm p-4 ps-no-print">
+  <div class="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-2xl border border-slate-800 bg-[#0b101e] p-6 shadow-2xl">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-display text-lg font-bold text-white">New Prompt Project</h2>
+      <button id="close-modal-btn" type="button" aria-label="Close modal" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">×</button>
+    </div>
+
+    <div class="mb-5">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Quick-Fill Sample Templates (Weak &amp; Standard)</p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-tpl="weak_healthcare" class="tpl-btn rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition cursor-pointer">
+          🩺 Weak Healthcare Bot
+        </button>
+        <button type="button" data-tpl="weak_it_helpdesk" class="tpl-btn rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20 transition cursor-pointer">
+          💻 Weak IT Helpdesk Bot
+        </button>
+        <button type="button" data-tpl="weak_fintech_loan" class="tpl-btn rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-300 hover:bg-red-500/20 transition cursor-pointer">
+          💳 Weak FinTech Loan Bot
+        </button>
+        <button type="button" data-tpl="weak_demo" class="tpl-btn rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition cursor-pointer">
+          ⚠️ Weak E-Com Support Bot
+        </button>
+        <button type="button" data-tpl="ecommerce" class="tpl-btn rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 transition cursor-pointer">
+          ⚡ Standard E-Commerce
+        </button>
+        <button type="button" data-tpl="banking" class="tpl-btn rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 transition cursor-pointer">
+          ⚡ Standard Banking
+        </button>
+      </div>
+    </div>
+
+    <div id="form-error" class="hidden mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300"></div>
+
+    <form id="create-project-form" class="space-y-4">
+      <div>
+        <label for="proj-title" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Project Title</label>
+        <input id="proj-title" type="text" required placeholder="e.g., E-Commerce Refund Support Bot" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
+      </div>
+      <div>
+        <label for="proj-prompt" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">System Prompt</label>
+        <textarea id="proj-prompt" rows="6" required placeholder="Paste the target LLM system prompt you want to red-team and harden..." class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"></textarea>
+      </div>
+      <div class="flex justify-end gap-3 pt-2">
+        <button type="button" id="cancel-modal-btn" class="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 cursor-pointer">Cancel</button>
+        <button id="create-submit-btn" type="submit" class="rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:from-cyan-400 hover:to-indigo-500 disabled:opacity-50 cursor-pointer">Create Project</button>
+      </div>
+    </form>
+  </div>
+</div>

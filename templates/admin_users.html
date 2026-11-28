@@ -1,0 +1,179 @@
+{% extends "workspace_base.html" %}
+{% load static %}
+
+{% block title %}Users Management (CRUD) — PromptShield AI{% endblock %}
+
+{% block shell_id %}admin-users-shell{% endblock %}
+{% block shell_class %}hidden{% endblock %}
+
+{% block auth_gate %}
+<div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-[#05070e]">
+  <div class="flex flex-col items-center gap-3">
+    <div class="h-10 w-10 animate-spin rounded-full border-2 border-slate-700 border-t-amber-400"></div>
+    <p class="text-xs uppercase tracking-widest text-slate-400">Loading Users Directory...</p>
+  </div>
+</div>
+
+<div id="access-denied" class="hidden min-h-screen flex-col items-center justify-center p-6 text-center">
+  <div class="max-w-md rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 backdrop-blur-xl">
+    <h1 class="font-display text-lg font-bold text-rose-300">Access Restricted</h1>
+    <p id="denied-msg" class="mt-2 text-sm text-rose-200/80">403 Forbidden — Admin privileges required.</p>
+    <a href="/dashboard/" class="mt-5 inline-block rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-500">
+      ← Return to Dashboard
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block workspace_content %}
+<div class="p-6 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+  <!-- Header Banner -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <div class="inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-amber-300 mb-2">
+        👥 Admin Users Control (CRUD)
+      </div>
+      <h1 class="font-display text-2xl sm:text-3xl font-bold text-white">Users Directory &amp; Access Status</h1>
+      <p class="mt-1 text-xs sm:text-sm text-slate-400">Create, edit, activate/deactivate, or remove operator accounts directly in the database.</p>
+    </div>
+    <button
+      id="open-add-user-btn"
+      type="button"
+      class="inline-flex items-center gap-2 self-start rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-5 py-2.5 text-xs font-semibold text-white shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-orange-500 transition cursor-pointer"
+    >
+      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+      </svg>
+      <span>Add User</span>
+    </button>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="ps-glass rounded-2xl p-4">
+      <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Total Users</p>
+      <p id="kpi-total-users" class="mt-1.5 font-mono text-2xl font-bold text-white">0</p>
+    </div>
+    <div class="ps-glass rounded-2xl p-4">
+      <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Active Accounts</p>
+      <p id="kpi-active-users" class="mt-1.5 font-mono text-2xl font-bold text-emerald-400">0</p>
+    </div>
+    <div class="ps-glass rounded-2xl p-4">
+      <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Inactive Accounts</p>
+      <p id="kpi-inactive-users" class="mt-1.5 font-mono text-2xl font-bold text-rose-400">0</p>
+    </div>
+    <div class="ps-glass rounded-2xl p-4">
+      <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Administrators</p>
+      <p id="kpi-admin-users" class="mt-1.5 font-mono text-2xl font-bold text-amber-300">0</p>
+    </div>
+  </div>
+
+  <!-- Feedback Banner -->
+  <div id="users-feedback" class="hidden rounded-xl border px-4 py-3 text-xs"></div>
+
+  <!-- Search + Status Filters + Table -->
+  <section class="ps-glass rounded-2xl p-6 space-y-5">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="relative flex-1 max-w-md">
+        <input
+          id="users-search-input"
+          type="text"
+          placeholder="Search by username or email..."
+          class="w-full rounded-xl border border-slate-700/80 bg-slate-950/85 px-4 py-2 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+        />
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" data-status-filter="all" class="status-filter-btn rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 cursor-pointer">
+          All
+        </button>
+        <button type="button" data-status-filter="active" class="status-filter-btn rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-white cursor-pointer">
+          Active
+        </button>
+        <button type="button" data-status-filter="inactive" class="status-filter-btn rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-white cursor-pointer">
+          Inactive
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+            <th class="py-2.5 pr-4">User</th>
+            <th class="py-2.5 pr-4">Email</th>
+            <th class="py-2.5 pr-4">Role</th>
+            <th class="py-2.5 pr-4">Status (Click to Toggle)</th>
+            <th class="py-2.5 pr-4">Projects</th>
+            <th class="py-2.5 pr-4">Joined</th>
+            <th class="py-2.5 pr-4">Last Login</th>
+            <th class="py-2.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="crud-users-tbody" class="divide-y divide-slate-800/70"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Create / Edit User CRUD Modal -->
+<div id="user-crud-modal" class="hidden fixed inset-0 z-[60] items-center justify-center bg-black/75 backdrop-blur-sm p-4 ps-no-print">
+  <div class="w-full max-w-lg rounded-2xl border border-slate-800 bg-[#0b101e] p-6 shadow-2xl">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="user-modal-title" class="font-display text-lg font-bold text-white">Add User</h2>
+      <button id="close-user-modal-btn" type="button" aria-label="Close modal" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">×</button>
+    </div>
+
+    <div id="user-modal-error" class="hidden mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300"></div>
+
+    <form id="user-crud-form" class="space-y-4">
+      <input id="crud-user-id" type="hidden" value="" />
+
+      <div>
+        <label for="crud-username" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Username</label>
+        <input id="crud-username" type="text" required placeholder="operator_02" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
+      </div>
+
+      <div>
+        <label for="crud-email" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Email Address</label>
+        <input id="crud-email" type="email" required placeholder="operator@promptshield.ai" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="crud-role" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Role</label>
+          <select id="crud-role" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-cyan-500 focus:outline-none">
+            <option value="user">USER</option>
+            <option value="admin">ADMIN</option>
+          </select>
+        </div>
+
+        <div class="flex items-end pb-1">
+          <label class="inline-flex items-center gap-2.5 rounded-xl border border-slate-700/80 bg-slate-950 px-3.5 py-2.5 text-xs font-medium text-slate-200 cursor-pointer w-full">
+            <input id="crud-is-active" type="checkbox" checked class="h-4 w-4 rounded border-slate-600 accent-emerald-500" />
+            <span>Active Account</span>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label for="crud-password" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">
+          Password <span id="crud-password-hint" class="normal-case text-slate-500 font-normal">(min 8 chars)</span>
+        </label>
+        <input id="crud-password" type="password" placeholder="Enter strong password" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
+      </div>
+
+      <div class="flex justify-end gap-3 pt-2">
+        <button id="cancel-user-modal-btn" type="button" class="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 cursor-pointer">Cancel</button>
+        <button id="save-user-btn" type="submit" class="rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:from-cyan-400 hover:to-indigo-500 disabled:opacity-50 cursor-pointer">Save User</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/admin_users.js' %}"></script>
+{% endblock %}

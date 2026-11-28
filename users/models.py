@@ -1,7 +1,47 @@
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import connection, models
 from django.utils import timezone
+
+_USERS_SCHEMA_VERIFIED = False
+
+
+def ensure_users_schema() -> None:
+    """
+    Idempotently ensures optional columns (like `profile_image`) exist on the
+    unmanaged `users` table across both MySQL and SQLite once per process.
+    """
+    global _USERS_SCHEMA_VERIFIED
+    if _USERS_SCHEMA_VERIFIED:
+        return
+
+    try:
+        vendor = connection.vendor
+        with connection.cursor() as cursor:
+            if vendor == 'mysql':
+                cursor.execute("SHOW TABLES LIKE 'users'")
+                if not cursor.fetchone():
+                    return
+                cursor.execute("SHOW COLUMNS FROM users LIKE 'profile_image'")
+                if not cursor.fetchone():
+                    cursor.execute(
+                        "ALTER TABLE users ADD COLUMN profile_image VARCHAR(500) NULL AFTER last_login"
+                    )
+                _USERS_SCHEMA_VERIFIED = True
+            elif vendor == 'sqlite':
+                cursor.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name='users'"
+                )
+                if not cursor.fetchone():
+                    return
+                cursor.execute("PRAGMA table_info(users)")
+                cols = {row[1] for row in cursor.fetchall()}
+                if 'profile_image' not in cols:
+                    cursor.execute("ALTER TABLE users ADD COLUMN profile_image VARCHAR(500) NULL")
+                _USERS_SCHEMA_VERIFIED = True
+    except Exception:
+        # Never block callers if table isn't initialized yet
+        pass
 
 
 class PlatformUser(models.Model):
@@ -26,6 +66,7 @@ class PlatformUser(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(default=timezone.now)
     last_login = models.DateTimeField(null=True, blank=True)
+    profile_image = models.CharField(max_length=500, null=True, blank=True)
 
     class Meta:
         db_table = 'users'

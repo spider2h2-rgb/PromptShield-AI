@@ -15,7 +15,7 @@
       </button>
       {% endif %}
 
-      <a href="/" class="flex items-center gap-2.5 group">
+      <a href="{% if show_sidebar and request.user.is_staff %}/admin-panel/{% else %}/{% endif %}" class="flex items-center gap-2.5 group">
         <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 via-sky-500 to-indigo-600 shadow-lg shadow-cyan-500/25 group-hover:shadow-cyan-400/40 transition">
           <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
@@ -23,10 +23,16 @@
         </div>
         <div class="leading-tight">
           <div class="flex items-center gap-1.5">
-            <span class="font-display text-base font-bold tracking-tight text-white">PromptShield</span>
-            <span class="rounded border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-cyan-300">AI</span>
+            <span id="header-brand-title" class="font-display text-base font-bold tracking-tight text-white">
+              {% if show_sidebar and request.user.is_staff %}Admin Dashboard{% else %}PromptShield{% endif %}
+            </span>
+            <span id="header-brand-badge" class="rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider {% if show_sidebar and request.user.is_staff %}border-amber-500/40 bg-amber-500/15 text-amber-300{% else %}border-cyan-500/35 bg-cyan-500/10 text-cyan-300{% endif %}">
+              {% if show_sidebar and request.user.is_staff %}ADMIN{% else %}AI{% endif %}
+            </span>
           </div>
-          <p class="hidden sm:block text-[10px] font-medium uppercase tracking-widest text-slate-400">5-Agent GuardLoop</p>
+          <p id="header-brand-subtitle" class="hidden sm:block text-[10px] font-medium uppercase tracking-widest text-slate-400">
+            {% if show_sidebar and request.user.is_staff %}PromptShield AI • Root Workspace{% else %}5-Agent GuardLoop{% endif %}
+          </p>
         </div>
       </a>
     </div>
@@ -48,9 +54,13 @@
     <div class="hidden md:flex items-center gap-3">
       <div class="flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/75 px-3.5 py-1.5 text-xs">
         <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span class="text-slate-400">Active Engine:</span>
+        <span class="text-slate-400">Active Module:</span>
         {% if active_nav == 'admin' %}
           <span class="font-semibold text-amber-300">⚡ Admin Control Center</span>
+        {% elif active_nav == 'users' %}
+          <span class="font-semibold text-amber-300">👥 Users Management</span>
+        {% elif active_nav == 'profile' %}
+          <span class="font-semibold text-cyan-300">👤 Profile Settings</span>
         {% else %}
           <span class="font-semibold text-cyan-300">🛡️ GuardLoop Defensive (5-Agent)</span>
         {% endif %}
@@ -58,7 +68,7 @@
     </div>
     {% endif %}
 
-    <!-- Right: Prominent Login Icon & Account Menu -->
+    <!-- Right: Prominent Login Icon (Guests) & Profile Photo Pill (Authenticated) -->
     <div class="flex items-center gap-2.5">
       <!-- Guest Auth Controls -->
       <div id="header-auth-guest" class="{% if request.user.is_authenticated %}hidden{% else %}flex{% endif %} items-center">
@@ -74,8 +84,9 @@
         </a>
       </div>
 
-      <!-- Authenticated Controls (always includes quick Login icon link too) -->
+      <!-- Authenticated Controls -->
       <div id="header-auth-user" class="{% if request.user.is_authenticated %}flex{% else %}hidden{% endif %} items-center gap-2 relative">
+        {% if is_public_nav %}
         <a
           href="/login/"
           title="Login"
@@ -86,41 +97,61 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
           </svg>
         </a>
+        {% endif %}
 
-        <button
-          id="account-menu-btn"
-          type="button"
-          class="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/85 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/40 transition cursor-pointer"
-        >
-          <span id="header-avatar-letter" class="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 text-[11px] font-bold text-white">
-            {{ request.user.username|default:"U"|slice:":1"|upper }}
-          </span>
-          <span id="header-username" class="hidden sm:inline font-semibold text-white">{{ request.user.username|default:"Operator" }}</span>
-          <span id="header-role-badge" class="hidden md:inline rounded px-1.5 py-0.5 text-[9px] font-bold uppercase {% if request.user.is_staff %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-cyan-500/15 text-cyan-300 border border-cyan-500/30{% endif %}">
-            {% if request.user.is_staff %}ADMIN{% else %}USER{% endif %}
-          </span>
-          <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
+        <!-- Split Profile Photo Pill: Clicking photo opens /profile/, chevron opens menu -->
+        <div class="inline-flex items-center rounded-xl border border-slate-800 bg-slate-900/90 p-1 shadow-sm hover:border-cyan-500/40 transition">
+          <a
+            href="/profile/"
+            title="Profile Settings &amp; Photo"
+            class="inline-flex items-center gap-2 rounded-lg px-1.5 py-0.5 text-xs font-medium text-slate-200 hover:text-white transition"
+          >
+            <img
+              id="header-avatar-img"
+              src=""
+              alt="Profile Photo"
+              class="hidden h-7 w-7 rounded-lg object-cover border border-cyan-500/40"
+            />
+            <span id="header-avatar-letter" class="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 text-[11px] font-bold text-white">
+              {{ request.user.username|default:"U"|slice:":1"|upper }}
+            </span>
+            <span id="header-username" class="hidden sm:inline font-semibold text-white">{{ request.user.username|default:"Operator" }}</span>
+            <span id="header-role-badge" class="hidden md:inline rounded px-1.5 py-0.5 text-[9px] font-bold uppercase {% if request.user.is_staff %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-cyan-500/15 text-cyan-300 border border-cyan-500/30{% endif %}">
+              {% if request.user.is_staff %}ADMIN{% else %}USER{% endif %}
+            </span>
+          </a>
+          <button
+            id="account-menu-btn"
+            type="button"
+            aria-label="Account Menu"
+            class="ml-0.5 inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+          >
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
 
         <!-- Dropdown Menu -->
         <div id="account-menu-dropdown" class="hidden absolute right-0 top-12 w-56 rounded-2xl border border-slate-800 bg-[#0b101e]/95 backdrop-blur-xl p-2 shadow-2xl shadow-black/70 z-50">
-          <a href="/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-slate-800/70 hover:text-white transition">
-            <span>🏠</span><span>Home Page</span>
+          <a href="/profile/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-cyan-200 hover:bg-cyan-500/10 transition">
+            <span>👤</span><span>Profile &amp; Password</span>
           </a>
           <a href="/dashboard/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-cyan-500/10 hover:text-cyan-300 transition">
             <span>🛡️</span><span>GuardLoop Dashboard</span>
           </a>
+          <a id="header-users-link" href="/admin-users/" class="{% if not request.user.is_staff %}hidden{% else %}flex{% endif %} items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-amber-200 hover:bg-amber-500/10 transition">
+            <span>👥</span><span>Users (CRUD)</span>
+          </a>
           <a id="header-admin-link" href="/admin-panel/" class="{% if not request.user.is_staff %}hidden{% else %}flex{% endif %} items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-amber-300 hover:bg-amber-500/10 transition">
             <span>⚡</span><span>Admin Control</span>
           </a>
+          <a href="/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-slate-800/70 hover:text-white transition">
+            <span>🏠</span><span>Home Page</span>
+          </a>
           <div class="my-1.5 border-t border-slate-800"></div>
           <a href="/login/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-slate-800/70 hover:text-white transition">
-            <span>🔑</span><span>Login / Switch Account</span>
-          </a>
-          <a href="/register/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-slate-800/70 hover:text-white transition">
-            <span>✨</span><span>Register New Account</span>
+            <span>🔑</span><span>Switch Account</span>
           </a>
           <button id="header-logout-btn" type="button" class="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-rose-400 hover:bg-rose-500/10 transition cursor-pointer text-left">
             <span>🚪</span><span>Sign Out</span>
