@@ -59,6 +59,8 @@
           <span class="font-semibold text-amber-300">⚡ Admin Control Center</span>
         {% elif active_nav == 'users' %}
           <span class="font-semibold text-amber-300">👥 Users Management</span>
+        {% elif active_nav == 'testing' %}
+          <span class="font-semibold text-cyan-300">🧪 Prompt Testing &amp; Accuracy</span>
         {% elif active_nav == 'profile' %}
           <span class="font-semibold text-cyan-300">👤 Profile Settings</span>
         {% else %}
@@ -139,6 +141,9 @@
           </a>
           <a href="/dashboard/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-cyan-500/10 hover:text-cyan-300 transition">
             <span>🛡️</span><span>GuardLoop Dashboard</span>
+          </a>
+          <a href="/testing/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-cyan-500/10 hover:text-cyan-300 transition">
+            <span>🧪</span><span>Testing &amp; Accuracy</span>
           </a>
           <a id="header-users-link" href="/admin-users/" class="{% if not request.user.is_staff %}hidden{% else %}flex{% endif %} items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-amber-200 hover:bg-amber-500/10 transition">
             <span>👥</span><span>Users (CRUD)</span>

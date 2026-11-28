@@ -6,7 +6,7 @@ from django.http import HttpResponse
 from django.urls import include, path, re_path
 from django.views.static import serve
 
-from prompts.views import admin_panel_page_view, prompt_detail_page_view
+from prompts.views import admin_panel_page_view, prompt_detail_page_view, testing_page_view
 
 
 def _chrome_devtools_view(request):
@@ -26,6 +26,7 @@ urlpatterns = [
 
     # Django + React Tailwind UI pages
     path('admin-panel/', admin_panel_page_view, name='admin-panel-page'),
+    path('testing/', testing_page_view, name='testing-page'),
     path('prompts/<int:pk>/', prompt_detail_page_view, name='prompt-detail-page'),
     path('', include('users.ui_urls')),
 ]

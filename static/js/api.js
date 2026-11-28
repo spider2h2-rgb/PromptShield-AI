@@ -223,8 +223,9 @@ const api = {
   // PromptProject & GuardLoop Red-Teaming APIs (/api/prompts/*)
   // -------------------------------------------------------------------------
 
-  async listPrompts() {
-    return apiRequest('/api/prompts/', { method: 'GET' }, { auth: true });
+  async listPrompts(scope) {
+    const url = scope === 'all' ? '/api/prompts/?scope=all' : '/api/prompts/';
+    return apiRequest(url, { method: 'GET' }, { auth: true });
   },
 
   async createPrompt({ title, original_prompt }) {

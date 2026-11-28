@@ -6,6 +6,7 @@ from .models import PromptProject
 class PromptProjectSerializer(serializers.ModelSerializer):
     """Full serializer for reading and returning PromptProject records with computed Accuracy Check."""
 
+    owner_username = serializers.CharField(source='user.username', read_only=True)
     accuracy_pct = serializers.SerializerMethodField()
     safety_accuracy_pct = serializers.SerializerMethodField()
     benign_accuracy_pct = serializers.SerializerMethodField()
@@ -14,6 +15,7 @@ class PromptProjectSerializer(serializers.ModelSerializer):
         model = PromptProject
         fields = (
             'id',
+            'owner_username',
             'title',
             'original_prompt',
             'optimized_prompt',
@@ -33,6 +35,7 @@ class PromptProjectSerializer(serializers.ModelSerializer):
         )
         read_only_fields = (
             'id',
+            'owner_username',
             'optimized_prompt',
             'initial_score',
             'final_score',

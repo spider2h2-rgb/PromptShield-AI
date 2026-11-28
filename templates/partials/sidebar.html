@@ -51,6 +51,22 @@
       <span class="text-[10px] font-mono text-cyan-300/80">NEW</span>
     </button>
 
+    <!-- Testing & Accuracy Link -->
+    <a id="sidebar-testing-link" href="/testing/" class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 transition group {% if active_nav == 'testing' %}ps-nav-active-cyan text-cyan-200{% else %}border-slate-800/80 bg-slate-900/45 text-slate-300 hover:border-cyan-500/40 hover:bg-cyan-500/10 hover:text-cyan-200{% endif %}">
+      <div class="flex items-center gap-3">
+        <span class="text-lg">🧪</span>
+        <div>
+          <div class="text-xs font-semibold tracking-wide text-white group-hover:text-cyan-300">Testing</div>
+          <div class="text-[10px] {% if active_nav == 'testing' %}text-cyan-300/80{% else %}text-slate-400{% endif %}">Scores &amp; AI Accuracy</div>
+        </div>
+      </div>
+      {% if active_nav == 'testing' %}
+      <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
+      {% else %}
+      <span class="text-[10px] font-mono text-cyan-400/80">SCORES</span>
+      {% endif %}
+    </a>
+
     <!-- Admin Control Link (Auto-unhidden for admins) -->
     <a id="sidebar-admin-link" href="/admin-panel/" class="{% if not request.user.is_staff %}hidden{% else %}flex{% endif %} items-center justify-between rounded-xl border px-3.5 py-2.5 transition {% if active_nav == 'admin' %}ps-nav-active-amber text-amber-200{% else %}border-amber-500/25 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20{% endif %}">
       <div class="flex items-center gap-2.5">

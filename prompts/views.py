@@ -90,7 +90,12 @@ class PromptProjectListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        projects = PromptProject.objects.filter(user=request.user).order_by('-created_at')
+        scope = (request.query_params.get('scope') or '').strip().lower()
+        is_admin = getattr(request.user, 'role', None) == 'admin'
+        if scope == 'all' and is_admin:
+            projects = PromptProject.objects.select_related('user').order_by('-created_at')
+        else:
+            projects = PromptProject.objects.filter(user=request.user).select_related('user').order_by('-created_at')
         serializer = PromptProjectSerializer(projects, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -492,3 +497,8 @@ def prompt_detail_page_view(request, pk):
 def admin_panel_page_view(request):
     """Django template view hosting Admin Dashboard at /admin-panel/."""
     return render(request, 'admin_dashboard.html', {'active_nav': 'admin'})
+
+
+def testing_page_view(request):
+    """Django template view hosting Testing & Accuracy scores page at /testing/."""
+    return render(request, 'testing.html', {'active_nav': 'testing'})
