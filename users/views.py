@@ -24,7 +24,7 @@ from .serializers import (
 # ---------------------------------------------------------------------------
 
 def _sync_django_session_user(request, platform_user):
-    """Safely binds a Django session for `@login_required` views (offensive/firewall)."""
+    """Safely binds a Django session for `@login_required` views."""
     try:
         django_req = getattr(request, '_request', request)
         User = get_user_model()

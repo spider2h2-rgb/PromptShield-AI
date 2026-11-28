@@ -42,7 +42,6 @@ INSTALLED_APPS = [
     # Local apps
     'users',
     'prompts',
-    'offensive',
 ]
 
 MIDDLEWARE = [
@@ -156,7 +155,7 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 SECURE_REFERRER_POLICY = 'same-origin'
 
-# Auth URL for Django @login_required views (offensive & firewall UI)
+# Auth URL for Django @login_required views
 LOGIN_URL = '/login/'
 
 # JWT Configuration (Access: 60 mins, Refresh: 7 days, Rotate + Invalidate in `users` table)

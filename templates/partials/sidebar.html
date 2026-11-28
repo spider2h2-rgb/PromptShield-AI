@@ -13,16 +13,16 @@
     </button>
   </div>
 
-  <!-- Home Quick Link + 3 Core Modules (Stacked Ek Ke Upar Ek) -->
+  <!-- Navigation Links -->
   <div class="p-4 space-y-2 border-b border-slate-800/80">
     <a href="/" class="flex items-center justify-between rounded-xl border border-slate-800/70 bg-slate-900/40 px-3 py-2 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-white transition">
       <span class="flex items-center gap-2.5"><span>🏠</span><span>Home Overview</span></span>
       <span class="text-[10px] text-slate-500">→</span>
     </a>
 
-    <p class="px-2 pt-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">Core Security Engines</p>
+    <p class="px-2 pt-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">Workspace Engine</p>
 
-    <!-- 1. GuardLoop Defensive -->
+    <!-- GuardLoop Defensive -->
     <a href="/dashboard/" class="flex items-center justify-between rounded-xl border px-3.5 py-3 transition group {% if active_nav == 'dashboard' %}ps-nav-active-cyan text-cyan-200{% else %}border-slate-800/80 bg-slate-900/45 text-slate-300 hover:border-cyan-500/40 hover:bg-cyan-500/10 hover:text-cyan-200{% endif %}">
       <div class="flex items-center gap-3">
         <span class="text-xl">🛡️</span>
@@ -35,38 +35,6 @@
       <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
       {% else %}
       <span class="text-[10px] font-mono text-cyan-400/80">5-AI</span>
-      {% endif %}
-    </a>
-
-    <!-- 2. Offensive Red-Team -->
-    <a href="/offensive/" class="flex items-center justify-between rounded-xl border px-3.5 py-3 transition group {% if active_nav == 'offensive' %}ps-nav-active-rose text-rose-200{% else %}border-slate-800/80 bg-slate-900/45 text-slate-300 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200{% endif %}">
-      <div class="flex items-center gap-3">
-        <span class="text-xl">⚔️</span>
-        <div>
-          <div class="text-xs font-semibold tracking-wide text-white group-hover:text-rose-300">Offensive Red-Team</div>
-          <div class="text-[10px] {% if active_nav == 'offensive' %}text-rose-300/80{% else %}text-slate-400{% endif %}">8-Agent Autonomous Pentest</div>
-        </div>
-      </div>
-      {% if active_nav == 'offensive' %}
-      <span class="h-2 w-2 rounded-full bg-rose-400 animate-pulse"></span>
-      {% else %}
-      <span class="text-[10px] font-mono text-rose-400/80">8-AI</span>
-      {% endif %}
-    </a>
-
-    <!-- 3. Prompt Firewall -->
-    <a href="/offensive/firewall/" class="flex items-center justify-between rounded-xl border px-3.5 py-3 transition group {% if active_nav == 'firewall' %}ps-nav-active-emerald text-emerald-200{% else %}border-slate-800/80 bg-slate-900/45 text-slate-300 hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-200{% endif %}">
-      <div class="flex items-center gap-3">
-        <span class="text-xl">🔥</span>
-        <div>
-          <div class="text-xs font-semibold tracking-wide text-white group-hover:text-emerald-300">Prompt Firewall</div>
-          <div class="text-[10px] {% if active_nav == 'firewall' %}text-emerald-300/80{% else %}text-slate-400{% endif %}">&lt;5ms Runtime Threat Shield</div>
-        </div>
-      </div>
-      {% if active_nav == 'firewall' %}
-      <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-      {% else %}
-      <span class="text-[10px] font-mono text-emerald-400/80">LIVE</span>
       {% endif %}
     </a>
 
@@ -93,7 +61,7 @@
       <div id="sidebar-attack-count" class="mt-1.5 text-2xl font-black font-mono text-white tracking-tight">
         {{ sidebar_total_attacks|default:0 }}
       </div>
-      <p class="text-[10px] text-slate-400 mt-0.5">Red-team adversarial &amp; utility probes</p>
+      <p class="text-[10px] text-slate-400 mt-0.5">GuardLoop adversarial &amp; utility probes</p>
     </div>
 
     <div class="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3.5 space-y-2">
@@ -111,8 +79,8 @@
         <span id="stat-benign" class="font-mono text-white font-semibold">{{ sidebar_benign_count|default:0 }}</span>
       </div>
       <div class="flex items-center justify-between text-xs pt-1.5 border-t border-slate-800/80">
-        <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span> Assessments</span>
-        <span id="stat-assessments" class="font-mono text-cyan-300 font-semibold">{{ sidebar_assessments_count|default:0 }}</span>
+        <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span> Prompt Projects</span>
+        <span id="stat-projects" class="font-mono text-cyan-300 font-semibold">{{ sidebar_projects_count|default:0 }}</span>
       </div>
     </div>
   </div>

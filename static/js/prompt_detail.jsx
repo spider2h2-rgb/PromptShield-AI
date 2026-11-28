@@ -411,12 +411,6 @@ function PromptDetail() {
               {running && <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-ping mr-1.5"></span>}
               🤖 Live Agents
             </button>
-            <a
-              href="/offensive/"
-              className="hidden md:inline-block rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-rose-500/40 hover:text-rose-200 transition"
-            >
-              ⚔️ Offensive
-            </a>
             {user?.role === 'admin' && (
               <a
                 href="/admin-panel/"

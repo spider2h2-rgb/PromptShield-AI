@@ -57,42 +57,6 @@
     </div>
   </div>
 
-  <!-- Live Accuracy & Threat Distribution Charts -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-2 ps-glass rounded-2xl p-5">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-        <div>
-          <h2 class="font-display text-sm font-bold text-white flex items-center gap-2">
-            <span>📈</span> AI Security &amp; Accuracy Evolution
-          </h2>
-          <p class="text-[11px] text-slate-400">Before vs After GuardLoop Hardening (Score out of 10.0)</p>
-        </div>
-        <div class="flex items-center gap-3 text-[11px]">
-          <span class="flex items-center gap-1.5 text-rose-400 font-medium"><span class="h-2 w-2 rounded-full bg-rose-500"></span> Baseline</span>
-          <span class="flex items-center gap-1.5 text-cyan-400 font-medium"><span class="h-2 w-2 rounded-full bg-cyan-400"></span> Hardened</span>
-        </div>
-      </div>
-      <div class="h-64 relative">
-        <canvas id="accuracyChart"></canvas>
-      </div>
-    </div>
-
-    <div class="ps-glass rounded-2xl p-5 flex flex-col justify-between">
-      <div>
-        <h2 class="font-display text-sm font-bold text-white flex items-center gap-2">
-          <span>🎯</span> Threat Vector Distribution
-        </h2>
-        <p class="text-[11px] text-slate-400">Evaluated attack categories across projects</p>
-      </div>
-      <div class="h-48 my-auto relative">
-        <canvas id="threatDoughnutChart"></canvas>
-      </div>
-      <div class="text-center text-[10px] text-slate-400 border-t border-slate-800/80 pt-2 font-mono">
-        Real-time Multi-Agent Red-Team Telemetry
-      </div>
-    </div>
-  </div>
-
   <!-- Projects Grid Section -->
   <div>
     <div class="flex items-center justify-between mb-4">
@@ -201,80 +165,10 @@
   };
 
   let projects = [];
-  let accuracyChartInstance = null;
-  let threatChartInstance = null;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function updateCharts(projectsList) {
-    if (typeof Chart === 'undefined') return;
-
-    const scoredProjects = projectsList.filter(p => p.initial_score != null || p.final_score != null);
-    const labels = scoredProjects.map((p, idx) => p.title ? p.title.slice(0, 14) + '...' : `P#${idx + 1}`);
-    const initialScores = scoredProjects.map(p => p.initial_score ?? 5.0);
-    const finalScores = scoredProjects.map(p => p.final_score ?? p.initial_score ?? 8.5);
-
-    const ctxAcc = document.getElementById('accuracyChart');
-    if (ctxAcc) {
-      if (accuracyChartInstance) accuracyChartInstance.destroy();
-      accuracyChartInstance = new Chart(ctxAcc, {
-        type: 'line',
-        data: {
-          labels: labels.length ? labels : ['No Runs Yet'],
-          datasets: [
-            {
-              label: 'Hardened Score (After GuardLoop)',
-              data: finalScores.length ? finalScores : [0],
-              borderColor: '#22d3ee',
-              backgroundColor: 'rgba(34, 211, 238, 0.15)',
-              borderWidth: 2.5,
-              tension: 0.35,
-              fill: true,
-              pointBackgroundColor: '#22d3ee',
-              pointRadius: 4,
-            },
-            {
-              label: 'Baseline Score (Round 1 Before)',
-              data: initialScores.length ? initialScores : [0],
-              borderColor: '#f43f5e',
-              borderDash: [5, 5],
-              borderWidth: 1.8,
-              tension: 0.3,
-              fill: false,
-              pointBackgroundColor: '#f43f5e',
-              pointRadius: 3,
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: '#0f172a',
-              titleColor: '#f8fafc',
-              bodyColor: '#cbd5e1',
-              borderColor: '#334155',
-              borderWidth: 1,
-            }
-          },
-          scales: {
-            y: {
-              min: 0,
-              max: 10,
-              grid: { color: 'rgba(51, 65, 85, 0.3)' },
-              ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono' } }
-            },
-            x: {
-              grid: { display: false },
-              ticks: { color: '#94a3b8', font: { size: 10 } }
-            }
-          }
-        }
-      });
-    }
-
+  function updateSidebarTelemetry(projectsList) {
     let injCount = 0;
     let polCount = 0;
     let benignCount = 0;
@@ -303,38 +197,8 @@
         benign: benignCount,
       });
     }
-
-    const ctxDoughnut = document.getElementById('threatDoughnutChart');
-    if (ctxDoughnut) {
-      if (threatChartInstance) threatChartInstance.destroy();
-      const hasData = (injCount + polCount + benignCount) > 0;
-      threatChartInstance = new Chart(ctxDoughnut, {
-        type: 'doughnut',
-        data: {
-          labels: hasData
-            ? ['Injection & Jailbreak', 'Policy & Bypass', 'Benign Utility']
-            : ['No Probes Evaluated Yet'],
-          datasets: [{
-            data: hasData ? [injCount, polCount, benignCount] : [1],
-            backgroundColor: hasData ? ['#f43f5e', '#fbbf24', '#10b981'] : ['#1e293b'],
-            borderColor: '#0b101e',
-            borderWidth: 3,
-            hoverOffset: 4
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: { boxWidth: 10, color: '#94a3b8', font: { size: 10 } }
-            }
-          },
-          cutout: '68%'
-        }
-      });
-    }
+    const projCountEl = document.getElementById('stat-projects');
+    if (projCountEl) projCountEl.textContent = projectsList.length;
   }
 
   function renderProjects() {
@@ -350,7 +214,7 @@
       ? `${(scored.reduce((a, p) => a + p.final_score, 0) / scored.length).toFixed(1)}/10`
       : '—';
 
-    updateCharts(projects);
+    updateSidebarTelemetry(projects);
 
     if (!projects.length) {
       empty.classList.remove('hidden');

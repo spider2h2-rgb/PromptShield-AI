@@ -26,7 +26,7 @@
             <span class="font-display text-base font-bold tracking-tight text-white">PromptShield</span>
             <span class="rounded border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-cyan-300">AI</span>
           </div>
-          <p class="hidden sm:block text-[10px] font-medium uppercase tracking-widest text-slate-400">Multi-Agent LLMOps</p>
+          <p class="hidden sm:block text-[10px] font-medium uppercase tracking-widest text-slate-400">5-Agent GuardLoop</p>
         </div>
       </a>
     </div>
@@ -38,7 +38,7 @@
         Home
       </a>
       <a href="/#engines" class="rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/70 transition">
-        Engines
+        Capabilities
       </a>
       <a href="/#architecture" class="rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/70 transition">
         Architecture
@@ -46,20 +46,13 @@
       <a href="/dashboard/" class="rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:text-cyan-300 hover:bg-cyan-500/10 transition">
         Dashboard
       </a>
-      <a href="/offensive/firewall/" class="rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:text-emerald-300 hover:bg-emerald-500/10 transition">
-        Firewall
-      </a>
     </nav>
     {% else %}
     <div class="hidden md:flex items-center gap-3">
       <div class="flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/75 px-3.5 py-1.5 text-xs">
         <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
         <span class="text-slate-400">Active Engine:</span>
-        {% if active_nav == 'offensive' %}
-          <span class="font-semibold text-rose-300">⚔️ Offensive Red-Team (8-Agent)</span>
-        {% elif active_nav == 'firewall' %}
-          <span class="font-semibold text-emerald-300">🔥 Prompt Firewall (&lt;5ms Shield)</span>
-        {% elif active_nav == 'admin' %}
+        {% if active_nav == 'admin' %}
           <span class="font-semibold text-amber-300">⚡ Admin Control Center</span>
         {% else %}
           <span class="font-semibold text-cyan-300">🛡️ GuardLoop Defensive (5-Agent)</span>
@@ -126,12 +119,6 @@
           </a>
           <a href="/dashboard/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-cyan-500/10 hover:text-cyan-300 transition">
             <span>🛡️</span><span>GuardLoop Dashboard</span>
-          </a>
-          <a href="/offensive/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-rose-500/10 hover:text-rose-300 transition">
-            <span>⚔️</span><span>Offensive Red-Team</span>
-          </a>
-          <a href="/offensive/firewall/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-emerald-500/10 hover:text-emerald-300 transition">
-            <span>🔥</span><span>Prompt Firewall</span>
           </a>
           <a id="header-admin-link" href="/admin-panel/" class="{% if not request.user.is_staff %}hidden{% endif %} flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-amber-300 hover:bg-amber-500/10 transition">
             <span>⚡</span><span>Admin Control</span>

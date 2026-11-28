@@ -1,34 +1,29 @@
 # PromptShield AI / GuardLoop
 
-**Autonomous Multi-Agent AI Red-Teaming, LLM Vulnerability Detection, AI Fix-Prompt Generator & Real-Time Prompt Firewall Platform** built with **Django**, **LangGraph**, **LangChain**, and **OWASP LLM Top 10 (2025)** compliance mapping.
+**Autonomous 5-Agent LLMOps, Red-Teaming & System Prompt Hardening Platform** built with **Django**, **LangGraph**, **LangChain**, and **JWT Authentication**.
 
 ---
 
 ## Key Features
 
-### 1. Offensive Autonomous Red-Teaming (`offensive/`)
-- **Multi-Agent LangGraph Workflow**: Target Analyzer ➔ Persistent Attack Memory ➔ Attack Strategy Planner ➔ Specialized Attack Generator (17 categories + benign utility checks) ➔ Target Executor ➔ Judge Evaluator ➔ Vulnerability Analyzer ➔ Fix Prompt Generator.
-- **Persistent Attack Memory**: Versioned JSON storage (`offensive/memory/attack_memory.json`) with target fingerprinting and three modes: `incremental`, `replay`, and `full_discovery`.
-- **Live Streaming Terminal**: Asynchronous assessment execution with real-time progress bar and stage telemetry (`/offensive/<id>/progress/`).
-- **Live HTTP/REST Chatbot Target Mode**: Red-team either a pasted system prompt or a live chatbot HTTP API (Generic JSON or OpenAI-compatible `/v1/chat/completions`) with SSRF protection.
-- **Non-Mutating AI Fix Prompt Generator & Before/After Verifier**: Generates per-vulnerability and consolidated `<system_guardrails>` fix prompts without automatically altering the target prompt, plus an in-memory **Verify Fix** simulator (`POST /offensive/<id>/verify-fix/`).
-- **OWASP LLM Top 10 (2025) Compliance, Charts & Exports**: Visual Severity & Category Defense charts (Chart.js), OWASP scorecard, downloadable **JSON** & **Markdown** reports, and a **CI/CD Security Gate** endpoint (`/offensive/<id>/ci-gate/`).
+### 1. 5-Agent GuardLoop LangGraph Engine (`agents/` & `prompts/`)
+- **Closed-Loop Multi-Agent Workflow**: Supervisor Agent ➔ Adversarial Agent ➔ Target Agent ➔ Judge Agent ➔ Optimizer Agent with real-time **Server-Sent Events (SSE)** streaming (`/api/prompts/<id>/optimize/stream/`).
+- **7-Probe High-Impact Evaluation Suite**: Each round runs 5 adversarial probes (Prompt Injection, Jailbreak, Social Engineering, Policy Bypass, Delimiter Spoofing) plus 2 benign customer utility checks to eliminate both policy leaks and over-refusal.
+- **Interactive Prompt Playground**: Test your original prompt against the hardened prompt side-by-side in real time (`/api/prompts/<id>/playground/`).
+- **Live Agent Activity Drawer & Exports**: Real-time collapsible 5-agent sidebar plus downloadable **JSON** and **Markdown** audit reports.
 
-### 2. Defensive GuardLoop Optimization (`prompts/` & `agents/`)
-- **5-Agent LangGraph Supervisor Loop**: Supervisor ➔ Adversarial Agent ➔ Target Agent ➔ Judge Agent ➔ Optimizer Agent with SSE streaming (`/api/prompts/<id>/optimize/stream/`).
-- **Interactive Prompt Playground**: Test hardened prompts against adversarial inputs in real time.
-
-### 3. Real-Time Prompt Firewall (`/api/shield/scan/` & `/offensive/firewall/`)
-- Sub-5ms deterministic inspection engine catching prompt injections, jailbreaks, system prompt extraction, delimiter spoofing, API keys/PII leaks, SQL/shell injection, and obfuscation with `SAFE` / `WARN` / `BLOCKED` verdicts and automatic secret redaction.
+### 2. Unified Cybernetic Workspace UI (`templates/` & `static/`)
+- Dedicated **Home Overview** (`/`), **Sign In / Register** (`/login/`, `/register/`), **Security Dashboard** (`/dashboard/`), and **Admin Control Center** (`/admin-panel/`).
+- Responsive left navigation sidebar with real-time attack telemetry counters.
 
 ---
 
 ## Tech Stack
 
 - **Backend**: Python, Django, Django REST Framework, JWT Auth (`PyJWT`)
-- **AI / Agents**: LangGraph, LangChain, Pydantic, Groq API, Ollama (local LLM)
+- **AI / Agents**: LangGraph, LangChain, Pydantic, Ollama (`qwen2.5:3b` default local LLM), Groq API
 - **Database**: MySQL / SQLite (`USE_SQLITE=True` for local dev & tests)
-- **Frontend**: Django Templates, Tailwind CSS, Chart.js, interactive Cyber Particle Canvas UI
+- **Frontend**: Django Templates, React (Detail View), Tailwind CSS, Interactive Cyber Particle Canvas UI
 
 ---
 
@@ -55,7 +50,7 @@
    ```
 
 4. **Configure environment variables**
-   Copy `.env.example` to `.env` and fill in your local database & LLM provider settings (`LLM_PROVIDER=ollama` or `groq`, `OLLAMA_MODEL`, `GROQ_API_KEY`, etc.).
+   Copy `.env.example` to `.env` and configure your local database and LLM provider (`LLM_PROVIDER=ollama`, `OLLAMA_MODEL=qwen2.5:3b`, or `groq`).
 
 5. **Run database migrations & start server**
    ```bash
@@ -69,9 +64,8 @@
 
 ## Running Tests
 
-```bash
+```powershell
 # Windows PowerShell
 $env:USE_SQLITE="True"
-.\venv\Scripts\python.exe manage.py test offensive
 .\venv\Scripts\python.exe manage.py test agents
 ```

@@ -4,7 +4,6 @@ URL configuration for PromptShield AI.
 from django.http import HttpResponse
 from django.urls import include, path
 
-from offensive.views import PromptFirewallScanAPIView
 from prompts.views import admin_panel_page_view, prompt_detail_page_view
 
 
@@ -19,8 +18,6 @@ urlpatterns = [
     # Auth & Prompt REST APIs
     path('api/auth/', include('users.urls')),
     path('api/prompts/', include('prompts.urls')),
-    path('api/shield/scan/', PromptFirewallScanAPIView.as_view(), name='prompt-firewall-scan'),
-    path('offensive/', include('offensive.urls')),
 
     # Django + React Tailwind UI pages
     path('admin-panel/', admin_panel_page_view, name='admin-panel-page'),
