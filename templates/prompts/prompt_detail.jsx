@@ -944,7 +944,25 @@ function PromptDetail() {
             >
               <span className="flex items-center gap-2.5">
                 <span>🛡️</span>
-                <span>Overview &amp; Playground</span>
+                <span>Overview</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => selectSection('playground')}
+              className={`w-full flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition cursor-pointer ${
+                activeSection === 'playground'
+                  ? 'ps-nav-active-cyan text-cyan-200'
+                  : 'border-slate-800/80 bg-slate-900/45 text-slate-300 hover:border-cyan-500/40 hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <span>⚡</span>
+                <span>Live Attack Playground</span>
+              </span>
+              <span className="rounded border border-indigo-500/40 bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-indigo-300">
+                LIVE
               </span>
             </button>
 
@@ -1283,9 +1301,12 @@ function PromptDetail() {
             </div>
           )}
         </section>
+        </div>
 
-        {/* Live Side-by-Side Attack Playground */}
-        <section className="rounded-2xl border border-indigo-500/30 bg-slate-900/70 p-6 print:hidden">
+        {/* Dedicated Live Attack Playground Section */}
+        <div className={`space-y-6 ${activeSection === 'playground' ? 'block' : 'hidden print:block'}`}>
+          {/* Live Side-by-Side Attack Playground */}
+          <section className="rounded-2xl border border-indigo-500/30 bg-slate-900/70 p-6 print:hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
               <h2 className="text-sm font-semibold uppercase tracking-wider text-indigo-300">

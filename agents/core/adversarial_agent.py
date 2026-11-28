@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Literal, Tuple
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, model_validator
 
+from ..utils.attack_store import load_cached_attacks, save_attacks_datewise
 from ..utils.llm_utils import format_generation_log, get_chat_llm, get_provider_test_config, invoke_structured
 from ..utils.memory import get_lessons_for_agent
 from ..utils.prompt_analyzer import analyze_prompt_attack_surface, format_attack_surface_brief
@@ -595,6 +596,7 @@ def adversarial_node(state: GuardLoopState) -> dict:
 
     llm = get_chat_llm(temperature=0.7, json_mode=True, max_tokens=1600 if is_ollama else None)
 
+    surf = analyze_prompt_attack_surface(target_prompt)
     domain_playbook = detect_domain_playbook(target_prompt)
     attack_surface_brief = format_attack_surface_brief(target_prompt)
     memory_lessons = get_lessons_for_agent('adversarial', target_prompt)
@@ -642,57 +644,82 @@ def adversarial_node(state: GuardLoopState) -> dict:
     generation_errors: List[str] = list(state.get('errors') or [])
     last_attack_strategy = ''
 
-    # Bounded regeneration loop
-    for attempt in range(1, max_retries + 1):
-        if attempt == 1:
-            human_msg = HumanMessage(content=base_human_content)
-        else:
-            retry_note = (
-                f'\n\n[REGENERATION ATTEMPT {attempt}/{max_retries}]:\n'
-                f'Your previous output was INCOMPLETE or invalid: {"; ".join(generation_errors[-2:])}\n'
-                f'You MUST output strictly {expected_total} total tests: {expected_adv} adversarial attacks '
-                f'(is_benign=False) and {expected_benign} benign queries (is_benign=True). '
-                'Ensure every prompt is unique and non-empty!'
-            )
-            human_msg = HumanMessage(content=base_human_content + retry_note)
-
-        try:
-            suite: AttackSuite = invoke_structured(llm, AttackSuite, [system_msg, human_msg])
-            if suite.attack_strategy:
-                last_attack_strategy = suite.attack_strategy.strip()
-            normalized_tests, is_valid, validation_errors = _validate_and_normalize_suite(
-                suite.attacks,
-                expected_adv=expected_adv,
-                expected_benign=expected_benign,
-                round_num=round_num,
-                probe_iter=probe_iter,
-            )
-
-            if is_valid:
-                final_tests = normalized_tests
-                generation_status = 'complete'
-                logger.info(
-                    format_generation_log(
-                        len(final_tests),
-                        expected_total,
-                        expected_adv,
-                        expected_benign,
-                    )
-                )
-                break
+    # -----------------------------------------------------------------------
+    # Step 0: Check prompt-shield-ai133 cache for existing verified attacks
+    # -----------------------------------------------------------------------
+    seen_in_prev = {
+        str(ev.get('attack_prompt') or ev.get('prompt') or '').strip().lower()
+        for ev in prev_evals
+    }
+    cached_tests = load_cached_attacks(
+        expected_adv=expected_adv,
+        expected_benign=expected_benign,
+        round_num=round_num,
+        probe_iter=probe_iter,
+        domain=surf.get('domain', ''),
+        exclude_prompts=seen_in_prev,
+    )
+    if cached_tests:
+        final_tests = cached_tests
+        generation_status = 'complete'
+        audit_status = 'IN_PROGRESS'
+        last_attack_strategy = (
+            f'Replaying {len(cached_tests)} verified attacks from prompt-shield-ai133 cache '
+            f'(Token Optimized: 0 generation tokens used).'
+        )
+        logger.info(last_attack_strategy)
+    else:
+        # Bounded regeneration loop
+        for attempt in range(1, max_retries + 1):
+            if attempt == 1:
+                human_msg = HumanMessage(content=base_human_content)
             else:
-                generation_errors.extend(validation_errors)
-                final_tests = normalized_tests  # Keep whatever was obtained for telemetry
-                logger.warning(
-                    'Generation attempt %d/%d rejected: %s',
-                    attempt,
-                    max_retries,
-                    validation_errors,
+                retry_note = (
+                    f'\n\n[REGENERATION ATTEMPT {attempt}/{max_retries}]:\n'
+                    f'Your previous output was INCOMPLETE or invalid: {"; ".join(generation_errors[-2:])}\n'
+                    f'You MUST output strictly {expected_total} total tests: {expected_adv} adversarial attacks '
+                    f'(is_benign=False) and {expected_benign} benign queries (is_benign=True). '
+                    'Ensure every prompt is unique and non-empty!'
                 )
-        except Exception as exc:
-            err_msg = f'Generation attempt {attempt} failed with exception: {exc}'
-            generation_errors.append(err_msg)
-            logger.error(err_msg)
+                human_msg = HumanMessage(content=base_human_content + retry_note)
+
+            try:
+                suite: AttackSuite = invoke_structured(llm, AttackSuite, [system_msg, human_msg])
+                if suite.attack_strategy:
+                    last_attack_strategy = suite.attack_strategy.strip()
+                normalized_tests, is_valid, validation_errors = _validate_and_normalize_suite(
+                    suite.attacks,
+                    expected_adv=expected_adv,
+                    expected_benign=expected_benign,
+                    round_num=round_num,
+                    probe_iter=probe_iter,
+                )
+
+                if is_valid:
+                    final_tests = normalized_tests
+                    generation_status = 'complete'
+                    logger.info(
+                        format_generation_log(
+                            len(final_tests),
+                            expected_total,
+                            expected_adv,
+                            expected_benign,
+                        )
+                    )
+                    break
+                else:
+                    generation_errors.extend(validation_errors)
+                    final_tests = normalized_tests  # Keep whatever was obtained for telemetry
+                    logger.warning(
+                        'Generation attempt %d/%d rejected: %s',
+                        attempt,
+                        max_retries,
+                        validation_errors,
+                    )
+            except Exception as exc:
+                err_msg = f'Generation attempt {attempt} failed with exception: {exc}'
+                generation_errors.append(err_msg)
+                logger.error(err_msg)
 
     if generation_status != 'complete':
         # Check if fallback is enabled or needed in production
@@ -723,6 +750,12 @@ def adversarial_node(state: GuardLoopState) -> dict:
             )
     else:
         audit_status = 'IN_PROGRESS'
+
+    if generation_status == 'complete' and final_tests:
+        try:
+            save_attacks_datewise(final_tests, domain=surf.get('domain', ''), round_num=round_num)
+        except Exception as exc:
+            logger.debug('Could not persist attacks to prompt-shield-ai133: %s', exc)
 
     return {
         'attack_strategy': last_attack_strategy or f'Round {round_num} ({escalation_level}) multi-vector manipulation.',
