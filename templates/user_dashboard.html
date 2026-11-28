@@ -84,7 +84,7 @@
 
 {% block modals %}
 <!-- New Prompt Project Modal -->
-<div id="project-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+<div id="project-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-black/75 backdrop-blur-sm p-4">
   <div class="w-full max-w-xl rounded-2xl border border-slate-800 bg-[#0b101e] p-6 shadow-2xl">
     <div class="flex items-center justify-between mb-4">
       <h2 class="font-display text-lg font-bold text-white">New Prompt Project</h2>
@@ -166,7 +166,7 @@
 
   let projects = [];
 
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function updateSidebarTelemetry(projectsList) {
     let injCount = 0;
@@ -239,9 +239,9 @@
           </div>
           <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs">
             <div class="flex items-center gap-3">
-              <div><span class="text-slate-500 block text-[10px] uppercase">Round 1</span><span class="font-mono font-semibold text-slate-200">${p.initial_score != null ? `${p.initial_score}/10` : '—'}</span></div>
+              <div><span class="text-slate-500 block text-[10px] uppercase">Round 1</span><span class="font-mono font-semibold text-slate-200">${p.initial_score != null ? p.initial_score + '/10' : '—'}</span></div>
               <span class="text-slate-600">→</span>
-              <div><span class="text-slate-500 block text-[10px] uppercase">Final</span><span class="font-mono font-semibold ${finalCls}">${p.final_score != null ? `${p.final_score}/10` : '—'}</span></div>
+              <div><span class="text-slate-500 block text-[10px] uppercase">Final</span><span class="font-mono font-semibold ${finalCls}">${p.final_score != null ? p.final_score + '/10' : '—'}</span></div>
             </div>
             <button type="button" data-del="${p.id}" class="del-btn rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-xs text-slate-400 hover:border-rose-500/50 hover:bg-rose-500/10 hover:text-rose-300 transition cursor-pointer">
               🗑️ Delete
@@ -280,8 +280,15 @@
   }
 
   const modal = document.getElementById('project-modal');
-  const openModal = () => { document.getElementById('form-error').classList.add('hidden'); modal.classList.remove('hidden'); };
-  const closeModal = () => modal.classList.add('hidden');
+  const openModal = () => {
+    document.getElementById('form-error').classList.add('hidden');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  };
+  const closeModal = () => {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  };
 
   document.getElementById('open-modal-btn').addEventListener('click', openModal);
   document.getElementById('empty-create-btn').addEventListener('click', openModal);
@@ -337,8 +344,10 @@
       projects = Array.isArray(list) ? list : [];
       renderProjects();
       document.getElementById('auth-gate').classList.add('hidden');
-      document.getElementById('dashboard-shell').classList.remove('hidden');
-    } catch {
+      const dashShell = document.getElementById('dashboard-shell');
+      dashShell.classList.remove('hidden');
+      dashShell.classList.add('flex');
+    } catch (_err) {
       api.storage.clear();
       window.location.replace('/login/');
     }

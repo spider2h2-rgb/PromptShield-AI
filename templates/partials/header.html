@@ -120,7 +120,7 @@
           <a href="/dashboard/" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-cyan-500/10 hover:text-cyan-300 transition">
             <span>🛡️</span><span>GuardLoop Dashboard</span>
           </a>
-          <a id="header-admin-link" href="/admin-panel/" class="{% if not request.user.is_staff %}hidden{% endif %} flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-amber-300 hover:bg-amber-500/10 transition">
+          <a id="header-admin-link" href="/admin-panel/" class="{% if not request.user.is_staff %}hidden{% else %}flex{% endif %} items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-amber-300 hover:bg-amber-500/10 transition">
             <span>⚡</span><span>Admin Control</span>
           </a>
           <div class="my-1.5 border-t border-slate-800"></div>

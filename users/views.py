@@ -160,4 +160,4 @@ def register_page_view(request):
 
 
 def dashboard_page_view(request):
-    return render(request, 'user_dashboard.html')
+    return render(request, 'user_dashboard.html', {'active_nav': 'dashboard'})

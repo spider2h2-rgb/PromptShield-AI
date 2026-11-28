@@ -13,7 +13,7 @@
   </div>
 </div>
 
-<div id="access-denied" class="hidden min-h-screen flex flex-col items-center justify-center p-6 text-center">
+<div id="access-denied" class="hidden min-h-screen flex-col items-center justify-center p-6 text-center">
   <div class="max-w-md rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 backdrop-blur-xl">
     <h1 class="font-display text-lg font-bold text-rose-300">Access Restricted</h1>
     <p id="denied-msg" class="mt-2 text-sm text-rose-200/80">403 Forbidden — Admin privileges required.</p>
@@ -120,7 +120,9 @@
       }
       if (me.role !== 'admin') {
         document.getElementById('auth-gate').classList.add('hidden');
-        document.getElementById('access-denied').classList.remove('hidden');
+        const deniedEl = document.getElementById('access-denied');
+        deniedEl.classList.remove('hidden');
+        deniedEl.classList.add('flex');
         return;
       }
 
@@ -200,7 +202,9 @@
       });
 
       document.getElementById('auth-gate').classList.add('hidden');
-      document.getElementById('admin-shell').classList.remove('hidden');
+      const adminShell = document.getElementById('admin-shell');
+      adminShell.classList.remove('hidden');
+      adminShell.classList.add('flex');
     } catch (err) {
       if (err.status === 401) {
         api.storage.clear();
@@ -208,7 +212,9 @@
       } else {
         document.getElementById('auth-gate').classList.add('hidden');
         document.getElementById('denied-msg').textContent = err.message || 'Access denied.';
-        document.getElementById('access-denied').classList.remove('hidden');
+        const deniedEl = document.getElementById('access-denied');
+        deniedEl.classList.remove('hidden');
+        deniedEl.classList.add('flex');
       }
     }
   })();

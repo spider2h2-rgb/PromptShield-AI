@@ -490,4 +490,4 @@ def prompt_detail_page_view(request, pk):
 
 def admin_panel_page_view(request):
     """Django template view hosting Admin Dashboard at /admin-panel/."""
-    return render(request, 'admin_dashboard.html')
+    return render(request, 'admin_dashboard.html', {'active_nav': 'admin'})

@@ -39,7 +39,7 @@
     </a>
 
     <!-- Admin Control Link (Auto-unhidden for admins) -->
-    <a id="sidebar-admin-link" href="/admin-panel/" class="{% if not request.user.is_staff %}hidden{% endif %} flex items-center justify-between rounded-xl border px-3.5 py-2.5 transition {% if active_nav == 'admin' %}ps-nav-active-amber text-amber-200{% else %}border-amber-500/25 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20{% endif %}">
+    <a id="sidebar-admin-link" href="/admin-panel/" class="{% if not request.user.is_staff %}hidden{% else %}flex{% endif %} items-center justify-between rounded-xl border px-3.5 py-2.5 transition {% if active_nav == 'admin' %}ps-nav-active-amber text-amber-200{% else %}border-amber-500/25 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20{% endif %}">
       <div class="flex items-center gap-2.5">
         <span class="text-base">⚡</span>
         <span class="text-xs font-semibold">Admin Control</span>

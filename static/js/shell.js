@@ -54,7 +54,10 @@
 
     const guestWrap = safeEl('header-auth-guest');
     const userWrap = safeEl('header-auth-user');
-    if (guestWrap) guestWrap.classList.add('hidden');
+    if (guestWrap) {
+      guestWrap.classList.remove('flex');
+      guestWrap.classList.add('hidden');
+    }
     if (userWrap) {
       userWrap.classList.remove('hidden');
       userWrap.classList.add('flex');
@@ -92,8 +95,8 @@
       const sAdmin = safeEl('sidebar-admin-link');
       const hAdmin = safeEl('header-admin-link');
       const aLink = safeEl('admin-link');
-      if (sAdmin) sAdmin.classList.remove('hidden');
-      if (hAdmin) hAdmin.classList.remove('hidden');
+      if (sAdmin) { sAdmin.classList.remove('hidden'); sAdmin.classList.add('flex'); }
+      if (hAdmin) { hAdmin.classList.remove('hidden'); hAdmin.classList.add('flex'); }
       if (aLink) aLink.classList.remove('hidden');
     }
   }
@@ -108,7 +111,7 @@
     try {
       const me = await api.getMe();
       applyUserToShell(me);
-    } catch {
+    } catch (_err) {
       // Token expired or invalid; leave current Django session state intact if any
     }
   }
@@ -121,7 +124,7 @@
         if (window.PromptShieldAPI) {
           try {
             await window.PromptShieldAPI.logout();
-          } catch {
+          } catch (_err) {
             window.PromptShieldAPI.storage.clear();
           }
         }

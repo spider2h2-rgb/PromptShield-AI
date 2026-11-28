@@ -9,7 +9,7 @@
   <main class="flex-1 flex items-center justify-center px-4 py-12 relative overflow-hidden">
     <div class="w-full max-w-md relative z-10 space-y-5">
       <!-- Already Logged In Banner (Shown if valid JWT session exists) -->
-      <div id="already-logged-in-banner" class="hidden rounded-2xl border border-cyan-500/40 bg-cyan-500/10 backdrop-blur-xl px-4 py-3 text-xs text-cyan-200 flex items-center justify-between gap-3">
+      <div id="already-logged-in-banner" class="hidden rounded-2xl border border-cyan-500/40 bg-cyan-500/10 backdrop-blur-xl px-4 py-3 text-xs text-cyan-200 items-center justify-between gap-3">
         <div>
           <span class="font-semibold">Active Session:</span> <span id="active-session-user">—</span>
         </div>
@@ -113,8 +113,9 @@
         if (banner && userSpan && me && me.username) {
           userSpan.textContent = me.username;
           banner.classList.remove('hidden');
+          banner.classList.add('flex');
         }
-      } catch {
+      } catch (_err) {
         window.PromptShieldAPI.storage.clear();
       }
     }

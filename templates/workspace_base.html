@@ -3,7 +3,7 @@
 {% block content %}
 {% block auth_gate %}{% endblock %}
 
-<div id="{% block shell_id %}workspace-shell{% endblock %}" class="{% block shell_class %}{% endblock %} min-h-screen flex flex-col">
+<div id="{% block shell_id %}workspace-shell{% endblock %}" class="{% block shell_class %}flex{% endblock %} min-h-screen flex-col">
   {% include "partials/header.html" with show_sidebar=True %}
 
   <div class="flex flex-1 min-h-0">
