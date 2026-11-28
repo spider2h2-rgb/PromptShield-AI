@@ -133,13 +133,14 @@
     const form = safeEl('create-project-form');
     if (!modal || !form) return;
 
-    const triggers = [
-      safeEl('sidebar-new-project-btn'),
-      safeEl('open-modal-btn'),
-      safeEl('empty-create-btn'),
-    ].filter(Boolean);
-    triggers.forEach(function (btn) {
-      btn.addEventListener('click', openNewProjectModal);
+    document.addEventListener('click', function (e) {
+      const trigger = e.target && e.target.closest
+        ? e.target.closest('#sidebar-new-project-btn, #open-modal-btn, #empty-create-btn')
+        : null;
+      if (trigger) {
+        e.preventDefault();
+        openNewProjectModal();
+      }
     });
 
     const closers = [safeEl('close-modal-btn'), safeEl('cancel-modal-btn')].filter(Boolean);
@@ -210,8 +211,6 @@
         closeNewProjectModal();
         if (typeof window.onPromptProjectCreated === 'function') {
           window.onPromptProjectCreated(created);
-        } else if (created && created.id) {
-          window.location.href = `/prompts/${created.id}/`;
         } else {
           window.location.href = '/dashboard/';
         }
@@ -349,11 +348,17 @@
     },
   };
 
-  document.addEventListener('DOMContentLoaded', function () {
+  function boot() {
     initSidebarDrawer();
     initAccountDropdown();
     initNewProjectModal();
     initLogoutButtons();
     syncAuthUI();
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
 })();
