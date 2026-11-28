@@ -102,6 +102,10 @@
   function openNewProjectModal() {
     const modal = safeEl('project-modal');
     if (!modal) return;
+    const sidebar = safeEl('workspace-sidebar');
+    const backdrop = safeEl('sidebar-backdrop');
+    if (sidebar) sidebar.classList.add('-translate-x-full');
+    if (backdrop) backdrop.classList.add('hidden');
     const errBox = safeEl('form-error');
     if (errBox) errBox.classList.add('hidden');
     modal.classList.remove('hidden');
@@ -113,6 +117,13 @@
   function closeNewProjectModal() {
     const modal = safeEl('project-modal');
     if (!modal) return;
+    const fileInput = safeEl('proj-file-input');
+    const fileNameEl = safeEl('proj-file-name');
+    if (fileInput) fileInput.value = '';
+    if (fileNameEl) {
+      fileNameEl.textContent = '';
+      fileNameEl.classList.add('hidden');
+    }
     modal.classList.add('hidden');
     modal.classList.remove('flex');
   }
@@ -156,6 +167,30 @@
         if (promptEl) promptEl.value = tpl.prompt;
       });
     });
+
+    const fileInput = safeEl('proj-file-input');
+    const fileNameEl = safeEl('proj-file-name');
+    if (fileInput) {
+      fileInput.addEventListener('change', function () {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const text = String(ev.target && ev.target.result ? ev.target.result : '');
+          const promptEl = safeEl('proj-prompt');
+          const titleEl = safeEl('proj-title');
+          if (promptEl) promptEl.value = text;
+          if (titleEl && !titleEl.value.trim()) {
+            titleEl.value = file.name.replace(/\.[^.]+$/, '');
+          }
+          if (fileNameEl) {
+            fileNameEl.textContent = file.name;
+            fileNameEl.classList.remove('hidden');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
 
     form.addEventListener('submit', async function (e) {
       e.preventDefault();

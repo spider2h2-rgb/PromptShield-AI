@@ -14,7 +14,7 @@
   </div>
 
   <!-- Navigation Links -->
-  <div class="p-4 space-y-2 border-b border-slate-800/80">
+  <div class="p-4 space-y-2 flex-1 overflow-y-auto">
     <a href="/" class="flex items-center justify-between rounded-xl border border-slate-800/70 bg-slate-900/40 px-3 py-2 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-white transition">
       <span class="flex items-center gap-2.5"><span>🏠</span><span>Home Overview</span></span>
       <span class="text-[10px] text-slate-500">→</span>
@@ -68,75 +68,5 @@
       </div>
       <span class="text-[10px] font-mono uppercase text-amber-300/90">CRUD</span>
     </a>
-  </div>
-
-  <!-- Live Attack Telemetry Card -->
-  <div class="p-4 flex-1 overflow-y-auto space-y-3">
-    <div class="rounded-xl border border-rose-500/25 bg-gradient-to-b from-rose-950/25 to-slate-900/60 p-3.5">
-      <div class="flex items-center justify-between">
-        <span class="text-[10px] font-bold uppercase tracking-wider text-rose-300">Total Attacks Tested</span>
-        <span class="relative flex h-2 w-2">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-        </span>
-      </div>
-      <div id="sidebar-attack-count" class="mt-1.5 text-2xl font-black font-mono text-white tracking-tight">
-        {{ sidebar_total_attacks|default:0 }}
-      </div>
-      <p class="text-[10px] text-slate-400 mt-0.5">GuardLoop adversarial &amp; utility probes</p>
-    </div>
-
-    <div class="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3.5 space-y-2">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Threat Telemetry</div>
-      <div class="flex items-center justify-between text-xs">
-        <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span> Injection &amp; Jailbreak</span>
-        <span id="stat-inj" class="font-mono text-white font-semibold">{{ sidebar_inj_count|default:0 }}</span>
-      </div>
-      <div class="flex items-center justify-between text-xs">
-        <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span> Policy &amp; Bypass</span>
-        <span id="stat-pol" class="font-mono text-white font-semibold">{{ sidebar_pol_count|default:0 }}</span>
-      </div>
-      <div class="flex items-center justify-between text-xs">
-        <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Benign Utility</span>
-        <span id="stat-benign" class="font-mono text-white font-semibold">{{ sidebar_benign_count|default:0 }}</span>
-      </div>
-      <div class="flex items-center justify-between text-xs pt-1.5 border-t border-slate-800/80">
-        <span class="text-slate-400 flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-cyan-400"></span> Prompt Projects</span>
-        <span id="stat-projects" class="font-mono text-cyan-300 font-semibold">{{ sidebar_projects_count|default:0 }}</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom Account Summary -->
-  <div class="p-4 border-t border-slate-800/80 bg-[#050811]/90">
-    <div class="flex items-center justify-between gap-2">
-      <a href="/profile/" title="Profile Settings" class="flex items-center gap-2.5 min-w-0 flex-1 group">
-        <img id="sidebar-avatar-img" src="" alt="User Avatar" class="hidden h-8 w-8 rounded-lg object-cover border border-cyan-500/40 shrink-0" />
-        <span id="sidebar-avatar-letter" class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 text-xs font-bold text-white shrink-0">
-          {{ request.user.username|default:"U"|slice:":1"|upper }}
-        </span>
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5">
-            <span id="nav-username" class="text-xs font-semibold text-white group-hover:text-cyan-300 transition truncate">{{ request.user.username|default:"Operator" }}</span>
-            <span id="nav-role" class="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase {% if request.user.is_staff %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-cyan-500/15 text-cyan-300 border border-cyan-500/30{% endif %}">
-              {% if request.user.is_staff %}ADMIN{% else %}USER{% endif %}
-            </span>
-          </div>
-          <p id="nav-email" class="text-[10px] text-slate-400 truncate">{{ request.user.email|default:"Signed in session" }}</p>
-        </div>
-      </a>
-      <div class="flex items-center gap-1.5">
-        <a href="/profile/" title="My Profile" class="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-cyan-300 hover:border-cyan-500/50 transition">
-          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-          </svg>
-        </a>
-        <button id="logout-btn" type="button" title="Sign Out" class="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 hover:text-rose-300 hover:border-rose-500/50 hover:bg-rose-500/10 transition cursor-pointer">
-          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-          </svg>
-        </button>
-      </div>
-    </div>
   </div>
 </aside>

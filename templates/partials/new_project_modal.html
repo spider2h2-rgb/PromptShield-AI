@@ -38,7 +38,16 @@
         <input id="proj-title" type="text" required placeholder="e.g., E-Commerce Refund Support Bot" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
       </div>
       <div>
-        <label for="proj-prompt" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">System Prompt</label>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <label for="proj-prompt" class="block text-xs font-medium uppercase tracking-wider text-slate-400">System Prompt</label>
+          <div class="flex items-center gap-2">
+            <span id="proj-file-name" class="hidden rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300"></span>
+            <label for="proj-file-input" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:border-cyan-500/50 hover:bg-cyan-500/10 transition cursor-pointer">
+              <span>📎</span><span>Attach File (.txt / .md / .json)</span>
+            </label>
+            <input id="proj-file-input" type="file" accept=".txt,.md,.json,text/plain" class="hidden" />
+          </div>
+        </div>
         <textarea id="proj-prompt" rows="6" required placeholder="Paste the target LLM system prompt you want to red-team and harden..." class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none"></textarea>
       </div>
       <div class="flex justify-end gap-3 pt-2">
