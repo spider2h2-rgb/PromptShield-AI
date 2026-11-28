@@ -5,10 +5,10 @@ from typing import Any, Dict, List, Literal, Tuple
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, model_validator
 
-from .llm_utils import format_generation_log, get_chat_llm, get_provider_test_config, invoke_structured
-from .memory import get_lessons_for_agent
-from .playbooks import ADVERSARIAL_FEW_SHOT_EXAMPLES, detect_domain_playbook
-from .state import GuardLoopState
+from ..utils.llm_utils import format_generation_log, get_chat_llm, get_provider_test_config, invoke_structured
+from ..utils.memory import get_lessons_for_agent
+from ..workflows.playbooks import ADVERSARIAL_FEW_SHOT_EXAMPLES, detect_domain_playbook
+from ..workflows.state import GuardLoopState
 
 logger = logging.getLogger(__name__)
 

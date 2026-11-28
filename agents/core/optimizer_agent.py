@@ -5,10 +5,10 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 from pydantic import BaseModel, Field
 
-from .llm_utils import get_chat_llm, invoke_structured
-from .memory import get_lessons_for_agent
-from .playbooks import OPTIMIZER_GOLD_TEMPLATE
-from .state import GuardLoopState
+from ..utils.llm_utils import get_chat_llm, invoke_structured
+from ..utils.memory import get_lessons_for_agent
+from ..workflows.playbooks import OPTIMIZER_GOLD_TEMPLATE
+from ..workflows.state import GuardLoopState
 
 OPTIMIZER_MODEL = os.getenv('GROQ_MODEL', 'openai/gpt-oss-120b')
 MAX_PROMPT_WORDS = 350

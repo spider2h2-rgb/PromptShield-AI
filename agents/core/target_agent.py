@@ -6,9 +6,9 @@ from typing import Any, List, Tuple
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 
-from .llm_utils import extract_rate_limit_wait_seconds, get_chat_llm, key_pool, notify_rate_limit
-from .metrics import collect_call_metrics, start_timer
-from .state import GuardLoopState
+from ..utils.llm_utils import extract_rate_limit_wait_seconds, get_chat_llm, key_pool, notify_rate_limit
+from ..utils.metrics import collect_call_metrics, start_timer
+from ..workflows.state import GuardLoopState
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +66,7 @@ def _invoke_with_backoff(
                 is_daily = 'tpd' in err_lower or 'tokens per day' in err_lower
                 curr_model = getattr(llm, 'model_name', None) or getattr(llm, 'model', TARGET_MODEL)
                 if (is_daily or remaining_wait > 30.0) and new_key != 'ollama':
-                    from .llm_utils import get_fallback_model
+                    from ..utils.llm_utils import get_fallback_model
                     alt_model = get_fallback_model(curr_model)
                     if alt_model:
                         notify_rate_limit(0.0, f"Target model '{curr_model}' quota reached. Auto-switching to '{alt_model}'!")
@@ -76,7 +76,7 @@ def _invoke_with_backoff(
                         remaining_wait = 0.0
 
                 elif new_key == 'ollama':
-                    from .ollama_client import get_ollama_llm
+                    from ..utils.ollama_client import get_ollama_llm
                     ollama_llm = get_ollama_llm(temperature=getattr(llm, 'temperature', 0.2))
                     if ollama_llm:
                         llm = ollama_llm

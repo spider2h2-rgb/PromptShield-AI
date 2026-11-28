@@ -12,9 +12,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
-from .security import redact_secrets
+from ..security.security import redact_secrets
 
-MEMORY_FILE = Path(__file__).resolve().parent / 'training_memory.json'
+MEMORY_FILE = Path(__file__).resolve().parent.parent / 'data' / 'training_memory.json'
 MAX_ITEMS_PER_BUCKET = 25
 
 SEED_TRAINING_MEMORY: Dict[str, Any] = {

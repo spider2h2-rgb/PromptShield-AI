@@ -2,13 +2,13 @@ from typing import Optional
 
 from langgraph.graph import END, StateGraph
 
-from .adversarial_agent import adversarial_node
-from .judge_agent import judge_node
-from .llm_utils import get_provider_test_config
-from .optimizer_agent import optimizer_node
+from ..core.adversarial_agent import adversarial_node
+from ..core.judge_agent import judge_node
+from ..core.optimizer_agent import optimizer_node
+from ..core.supervisor_agent import supervisor_node
+from ..core.target_agent import target_node
+from ..utils.llm_utils import get_provider_test_config
 from .state import GuardLoopState
-from .supervisor_agent import supervisor_node
-from .target_agent import target_node
 
 
 def _route_from_supervisor(state: GuardLoopState) -> str:

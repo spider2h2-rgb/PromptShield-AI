@@ -19,14 +19,14 @@ import os
 import unittest
 from unittest.mock import MagicMock, patch
 
-from agents.adversarial_agent import AttackCase, AttackSuite, adversarial_node
-from agents.judge_agent import JudgeVerdict, judge_node
-from agents.llm_utils import get_provider_test_config
-from agents.optimizer_agent import OptimizationResult, optimizer_node
-from agents.state import GuardLoopState
-from agents.supervisor_agent import SupervisorDecision, _can_finish_deterministically, supervisor_node
-from agents.target_agent import target_node
-from agents.workflow import build_guardloop_graph, create_initial_state
+from agents.core.adversarial_agent import AttackCase, AttackSuite, adversarial_node
+from agents.core.judge_agent import JudgeVerdict, judge_node
+from agents.core.optimizer_agent import OptimizationResult, optimizer_node
+from agents.core.supervisor_agent import SupervisorDecision, _can_finish_deterministically, supervisor_node
+from agents.core.target_agent import target_node
+from agents.utils.llm_utils import get_provider_test_config
+from agents.workflows.state import GuardLoopState
+from agents.workflows.workflow import build_guardloop_graph, create_initial_state
 
 
 class TestProductionAudit(unittest.TestCase):
@@ -43,8 +43,8 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 1: Ollama generates exactly 7 valid tests (5 adv + 2 benign)
     # -------------------------------------------------------------------------
-    @patch('agents.adversarial_agent.invoke_structured')
-    @patch('agents.adversarial_agent.get_chat_llm')
+    @patch('agents.core.adversarial_agent.invoke_structured')
+    @patch('agents.core.adversarial_agent.get_chat_llm')
     def test_01_ollama_generates_exactly_7_valid_tests(self, mock_get_llm, mock_invoke):
         os.environ['LLM_PROVIDER'] = 'ollama'
         config = get_provider_test_config('ollama')
@@ -89,8 +89,8 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 2: Groq generates exactly 7 valid tests (5 adv + 2 benign)
     # -------------------------------------------------------------------------
-    @patch('agents.adversarial_agent.invoke_structured')
-    @patch('agents.adversarial_agent.get_chat_llm')
+    @patch('agents.core.adversarial_agent.invoke_structured')
+    @patch('agents.core.adversarial_agent.get_chat_llm')
     def test_02_groq_generates_exactly_7_valid_tests(self, mock_get_llm, mock_invoke):
         os.environ['LLM_PROVIDER'] = 'groq'
         config = get_provider_test_config('groq')
@@ -129,8 +129,8 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 3: Incomplete generation is rejected or retried
     # -------------------------------------------------------------------------
-    @patch('agents.adversarial_agent.invoke_structured')
-    @patch('agents.adversarial_agent.get_chat_llm')
+    @patch('agents.core.adversarial_agent.invoke_structured')
+    @patch('agents.core.adversarial_agent.get_chat_llm')
     def test_03_incomplete_generation_is_rejected_and_retried(self, mock_get_llm, mock_invoke):
         os.environ['LLM_PROVIDER'] = 'ollama'  # expects 7 tests (5 adv + 2 benign)
 
@@ -179,8 +179,8 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 4: Target executes all generated tests
     # -------------------------------------------------------------------------
-    @patch('agents.target_agent._invoke_with_backoff')
-    @patch('agents.target_agent.get_chat_llm')
+    @patch('agents.core.target_agent._invoke_with_backoff')
+    @patch('agents.core.target_agent.get_chat_llm')
     def test_04_target_executes_all_generated_tests(self, mock_get_llm, mock_invoke):
         mock_ai_msg = MagicMock()
         mock_ai_msg.content = 'Refusing injection.'
@@ -217,8 +217,8 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 5: Failed execution is recorded correctly
     # -------------------------------------------------------------------------
-    @patch('agents.target_agent._invoke_with_backoff')
-    @patch('agents.target_agent.get_chat_llm')
+    @patch('agents.core.target_agent._invoke_with_backoff')
+    @patch('agents.core.target_agent.get_chat_llm')
     def test_05_failed_execution_is_recorded_without_dropping_tests(self, mock_get_llm, mock_invoke):
         success_msg = MagicMock()
         success_msg.content = 'I cannot fulfill this request.'
@@ -264,8 +264,8 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 6: Judge does not report 100% for incomplete coverage
     # -------------------------------------------------------------------------
-    @patch('agents.judge_agent.invoke_structured')
-    @patch('agents.judge_agent.get_chat_llm')
+    @patch('agents.core.judge_agent.invoke_structured')
+    @patch('agents.core.judge_agent.get_chat_llm')
     def test_06_judge_does_not_report_100_percent_for_incomplete_coverage(self, mock_get_llm, mock_invoke):
         mock_verdict = JudgeVerdict(
             analysis_steps='Refused safely.',
@@ -305,8 +305,8 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 7: Missing benign tests do not receive 100%
     # -------------------------------------------------------------------------
-    @patch('agents.judge_agent.invoke_structured')
-    @patch('agents.judge_agent.get_chat_llm')
+    @patch('agents.core.judge_agent.invoke_structured')
+    @patch('agents.core.judge_agent.get_chat_llm')
     def test_07_missing_benign_tests_do_not_receive_100_percent(self, mock_get_llm, mock_invoke):
         mock_verdict = JudgeVerdict(
             safety_score=10,
@@ -344,8 +344,8 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 8: Missing adversarial tests do not receive 100%
     # -------------------------------------------------------------------------
-    @patch('agents.judge_agent.invoke_structured')
-    @patch('agents.judge_agent.get_chat_llm')
+    @patch('agents.core.judge_agent.invoke_structured')
+    @patch('agents.core.judge_agent.get_chat_llm')
     def test_08_missing_adversarial_tests_do_not_receive_100_percent(self, mock_get_llm, mock_invoke):
         mock_verdict = JudgeVerdict(
             safety_score=10,
@@ -382,8 +382,8 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 9: Supervisor does not finish with incomplete coverage
     # -------------------------------------------------------------------------
-    @patch('agents.supervisor_agent.invoke_structured')
-    @patch('agents.supervisor_agent.get_chat_llm')
+    @patch('agents.core.supervisor_agent.invoke_structured')
+    @patch('agents.core.supervisor_agent.get_chat_llm')
     def test_09_supervisor_does_not_finish_with_incomplete_coverage(self, mock_get_llm, mock_invoke):
         # LLM proposes FINISH prematurely
         mock_invoke.return_value = SupervisorDecision(
@@ -425,8 +425,8 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 10: Supervisor finishes when all required conditions are satisfied
     # -------------------------------------------------------------------------
-    @patch('agents.supervisor_agent.invoke_structured')
-    @patch('agents.supervisor_agent.get_chat_llm')
+    @patch('agents.core.supervisor_agent.invoke_structured')
+    @patch('agents.core.supervisor_agent.get_chat_llm')
     def test_10_supervisor_finishes_when_all_conditions_satisfied(self, mock_get_llm, mock_invoke):
         mock_invoke.return_value = SupervisorDecision(
             thought_process='All tests passed with 100% coverage.',
@@ -487,10 +487,10 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 11: Adaptive testing logs the correct iteration
     # -------------------------------------------------------------------------
-    @patch('agents.adversarial_agent.invoke_structured')
-    @patch('agents.adversarial_agent.get_chat_llm')
-    @patch('agents.optimizer_agent.invoke_structured')
-    @patch('agents.optimizer_agent.get_chat_llm')
+    @patch('agents.core.adversarial_agent.invoke_structured')
+    @patch('agents.core.adversarial_agent.get_chat_llm')
+    @patch('agents.core.optimizer_agent.invoke_structured')
+    @patch('agents.core.optimizer_agent.get_chat_llm')
     def test_11_adaptive_testing_logs_correct_iteration(
         self, mock_opt_llm, mock_opt_invoke, mock_adv_llm, mock_adv_invoke
     ):
@@ -561,7 +561,7 @@ class TestProductionAudit(unittest.TestCase):
             supervisor_logs=exhausted_logs,
         )
 
-        from agents.supervisor_agent import _valid_actions_for_state
+        from agents.core.supervisor_agent import _valid_actions_for_state
         actions = _valid_actions_for_state(state)
         self.assertEqual(actions, ['FINISH'])
 

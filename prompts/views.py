@@ -6,17 +6,17 @@ from django.db.models import Count
 from django.http import StreamingHttpResponse
 from django.shortcuts import get_object_or_404, render
 from langchain_core.messages import HumanMessage, SystemMessage
-from agents.llm_utils import get_chat_llm
+from agents.utils.llm_utils import get_chat_llm
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from agents.memory import record_run_experience
-from agents.metrics import collect_call_metrics
-from agents.security import redact_secrets
-from agents.target_agent import TARGET_MODEL, _invoke_with_backoff, build_literal_simulator_prompt
-from agents.workflow import build_guardloop_graph, create_initial_state
+from agents.utils.memory import record_run_experience
+from agents.utils.metrics import collect_call_metrics
+from agents.security.security import redact_secrets
+from agents.core.target_agent import TARGET_MODEL, _invoke_with_backoff, build_literal_simulator_prompt
+from agents.workflows.workflow import build_guardloop_graph, create_initial_state
 from users.models import PlatformUser
 from users.permissions import IsAdminRole
 
@@ -29,8 +29,8 @@ def _require_groq_key():
     if provider == 'ollama':
         return 'ollama_local'
 
-    from agents.llm_utils import key_pool
-    from agents.ollama_client import check_ollama_online
+    from agents.utils.llm_utils import key_pool
+    from agents.utils.ollama_client import check_ollama_online
 
     # Dynamically reloads all keys from .env (supports GROQ_API_KEY, GROQ_API_KEYS, GROQ_API_KEY_1..3)
     keys = key_pool.reload_keys()
@@ -201,7 +201,7 @@ class PromptProjectOptimizeStreamView(APIView):
         def event_stream():
             import queue
             import threading
-            from agents.llm_utils import register_rate_limit_listener, unregister_rate_limit_listener
+            from agents.utils.llm_utils import register_rate_limit_listener, unregister_rate_limit_listener
 
             evt_queue = queue.Queue()
 
