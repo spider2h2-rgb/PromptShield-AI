@@ -570,6 +570,18 @@ function PromptDetail() {
   const [running, setRunning] = useState(false);
   const [liveFeed, setLiveFeed] = useState([]);
   const [sidebarOpen, setSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1280 : true));
+  const [activeSection, setActiveSection] = useState('overview');
+  const [leftNavOpen, setLeftNavOpen] = useState(false);
+
+  function selectSection(section) {
+    setActiveSection(section);
+    setLeftNavOpen(false);
+  }
+
+  function toggleAgentTreeFromNav() {
+    setSidebarOpen((prev) => !prev);
+    setLeftNavOpen(false);
+  }
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [selectedRound, setSelectedRound] = useState('ALL');
@@ -739,6 +751,16 @@ function PromptDetail() {
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl print:hidden">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setLeftNavOpen((prev) => !prev)}
+              aria-label="Toggle Prompt Navigation"
+              className="inline-flex lg:hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:border-cyan-500/50 hover:text-white cursor-pointer"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
             <a
               href="/dashboard/"
               className="shrink-0 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition"
@@ -797,7 +819,121 @@ function PromptDetail() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="flex flex-1 min-h-0">
+        {leftNavOpen && (
+          <div
+            onClick={() => setLeftNavOpen(false)}
+            className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm lg:hidden print:hidden"
+          ></div>
+        )}
+
+        {/* Prompt-Section-Only Left Sidebar */}
+        <aside
+          id="prompt-section-sidebar"
+          className={`fixed lg:sticky top-0 lg:top-16 left-0 z-50 lg:z-20 h-screen lg:h-[calc(100vh-4rem)] w-68 shrink-0 border-r border-slate-800/80 bg-[#070b16]/95 backdrop-blur-xl transition-transform duration-200 flex flex-col print:hidden ${
+            leftNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          }`}
+        >
+          <div className="flex lg:hidden items-center justify-between h-16 px-4 border-b border-slate-800/80">
+            <span className="font-display text-sm font-bold text-white">Prompt Section</span>
+            <button
+              type="button"
+              onClick={() => setLeftNavOpen(false)}
+              className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:text-white cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="p-4 space-y-2 flex-1 overflow-y-auto">
+            <a
+              href="/dashboard/"
+              className="flex items-center justify-between rounded-xl border border-slate-800/70 bg-slate-900/40 px-3 py-2 text-xs font-medium text-slate-300 hover:border-cyan-500/40 hover:text-cyan-200 transition"
+            >
+              <span className="flex items-center gap-2.5"><span>🛡️</span><span>GuardLoop Dashboard</span></span>
+              <span className="text-[10px] text-slate-500">→</span>
+            </a>
+
+            <a
+              href="/testing/"
+              className="flex items-center justify-between rounded-xl border border-slate-800/70 bg-slate-900/40 px-3 py-2 text-xs font-medium text-slate-300 hover:border-cyan-500/40 hover:text-cyan-200 transition"
+            >
+              <span className="flex items-center gap-2.5"><span>🧪</span><span>Testing &amp; Accuracy</span></span>
+              <span className="text-[10px] text-slate-500">→</span>
+            </a>
+
+            <p className="px-2 pt-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+              Prompt Section
+            </p>
+
+            <button
+              type="button"
+              onClick={() => selectSection('overview')}
+              className={`w-full flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition cursor-pointer ${
+                activeSection === 'overview'
+                  ? 'ps-nav-active-cyan text-cyan-200'
+                  : 'border-slate-800/80 bg-slate-900/45 text-slate-300 hover:border-cyan-500/40 hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <span>🛡️</span>
+                <span>Overview &amp; Playground</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => selectSection('timeline')}
+              className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition cursor-pointer ${
+                activeSection === 'timeline'
+                  ? 'ps-nav-active-cyan text-cyan-200'
+                  : 'border-slate-800/80 bg-slate-900/45 text-slate-300 hover:border-cyan-500/40 hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span className="shrink-0">🧠</span>
+                <span className="truncate">Supervisor Decision Timeline</span>
+              </span>
+              <span className="shrink-0 rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-cyan-300">
+                {supervisorLogs.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => selectSection('evaluations')}
+              className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition cursor-pointer ${
+                activeSection === 'evaluations'
+                  ? 'ps-nav-active-cyan text-cyan-200'
+                  : 'border-slate-800/80 bg-slate-900/45 text-slate-300 hover:border-cyan-500/40 hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span className="shrink-0">📊</span>
+                <span className="truncate">Detailed Red-Teaming Evaluations</span>
+              </span>
+              <span className="shrink-0 rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-cyan-300">
+                {evalLogs.length}
+              </span>
+            </button>
+
+            <div className="pt-3 border-t border-slate-800/80">
+              <button
+                type="button"
+                onClick={toggleAgentTreeFromNav}
+                className="w-full flex items-center justify-between rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3.5 py-2.5 text-left text-xs font-semibold text-indigo-200 hover:bg-indigo-500/20 transition cursor-pointer"
+              >
+                <span className="flex items-center gap-2.5">
+                  <span>🌳</span>
+                  <span>Live 5-Agent Tree</span>
+                </span>
+                <span className="text-[10px] font-mono">{sidebarOpen ? 'OPEN' : 'VIEW'}</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Hero Action & Export Bar */}
         <div className="rounded-2xl border border-slate-800/80 bg-slate-900/75 p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
@@ -910,6 +1046,7 @@ function PromptDetail() {
           </div>
         )}
 
+        <div className={activeSection === 'overview' ? 'space-y-8' : 'hidden print:block print:space-y-8'}>
         {/* KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <div className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-5">
@@ -1151,9 +1288,10 @@ function PromptDetail() {
             </div>
           )}
         </section>
+        </div>
 
         {/* Supervisor Decision Timeline */}
-        <section className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-6">
+        <section className={`rounded-2xl border border-slate-800/80 bg-slate-900/70 p-6 ${activeSection === 'timeline' ? 'block' : 'hidden print:block'}`}>
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
               Supervisor Decision Timeline
@@ -1263,7 +1401,7 @@ function PromptDetail() {
         </section>
 
         {/* Detailed Evaluation Table */}
-        <section className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-6">
+        <section className={`rounded-2xl border border-slate-800/80 bg-slate-900/70 p-6 ${activeSection === 'evaluations' ? 'block' : 'hidden print:block'}`}>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
               Detailed Red-Teaming Evaluations
@@ -1393,6 +1531,7 @@ function PromptDetail() {
           )}
         </section>
       </main>
+      </div>
 
       {/* Collapsible Live 5-Agent Activity Tree Sidebar */}
       <aside
