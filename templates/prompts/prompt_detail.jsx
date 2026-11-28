@@ -198,6 +198,260 @@ function computeGuardLoopAgentStates(running, liveFeed, project) {
   return states;
 }
 
+function TreeNodeCard({ agent, st, selected, onSelect, compact = false }) {
+  const isWorking = st.status === 'running';
+  const isDone = st.status === 'done';
+  const nodeCls = isWorking
+    ? 'ps-tree-node-working'
+    : isDone
+    ? 'ps-tree-node-done'
+    : 'ps-tree-node-waiting';
+  const badgeCls = isWorking
+    ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200'
+    : isDone
+    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+    : 'border-slate-700 bg-slate-800/70 text-slate-400';
+  const label = isWorking ? 'LIVE' : isDone ? 'DONE' : 'WAIT';
+  const ringCls = selected ? 'ring-1 ring-cyan-400/60' : '';
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(agent.id)}
+      className={`relative w-full overflow-hidden rounded-xl border text-left transition cursor-pointer ${nodeCls} ${ringCls} ${
+        compact ? 'p-2.5' : 'p-3'
+      }`}
+    >
+      <div className="flex items-center justify-between gap-1.5">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-950/80 text-sm">
+            {agent.icon}
+            {isWorking && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
+              </span>
+            )}
+          </span>
+          <span className="truncate text-xs font-bold text-white">{agent.name}</span>
+        </div>
+        <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase ${badgeCls}`}>
+          {label}
+        </span>
+      </div>
+
+      <p className="mt-1 truncate text-[10px] text-slate-400">
+        {agent.role}{st.round ? ` · R${st.round}` : ''}
+      </p>
+      <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-slate-200">{st.detail}</p>
+
+      {isWorking && (
+        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-900">
+          <div className="ps-tree-scan-bar h-full rounded-full"></div>
+        </div>
+      )}
+    </button>
+  );
+}
+
+function LiveAgentTree({ agentStates, running, isOptimized }) {
+  const [selectedId, setSelectedId] = useState('supervisor');
+
+  const supSt = agentStates.supervisor || { status: 'waiting', detail: 'Idle' };
+  const advSt = agentStates.adversarial || { status: 'waiting', detail: 'Idle' };
+  const tgtSt = agentStates.target || { status: 'waiting', detail: 'Idle' };
+  const jdgSt = agentStates.judge || { status: 'waiting', detail: 'Idle' };
+  const optSt = agentStates.optimizer || { status: 'waiting', detail: 'Idle' };
+
+  const activeAgent = GUARDLOOP_AGENTS.find((ag) => (agentStates[ag.id] || {}).status === 'running');
+  const displayAgent = activeAgent || GUARDLOOP_AGENTS.find((ag) => ag.id === selectedId) || GUARDLOOP_AGENTS[0];
+  const displayState = agentStates[displayAgent.id] || { status: 'waiting', detail: 'Idle' };
+
+  const trunkCls =
+    supSt.status === 'running' || (running && advSt.status === 'running')
+      ? 'ps-tree-line-active'
+      : supSt.status === 'done'
+      ? 'ps-tree-line-done'
+      : 'ps-tree-line-idle';
+
+  const leftBranchCls =
+    advSt.status === 'running' || tgtSt.status === 'running'
+      ? 'ps-tree-line-active'
+      : advSt.status === 'done' || tgtSt.status === 'done'
+      ? 'ps-tree-line-done'
+      : 'ps-tree-line-idle';
+
+  const rightBranchCls =
+    jdgSt.status === 'running' || optSt.status === 'running'
+      ? 'ps-tree-line-active'
+      : jdgSt.status === 'done' || optSt.status === 'done'
+      ? 'ps-tree-line-done'
+      : 'ps-tree-line-idle';
+
+  const advToTargetActive = advSt.status === 'done' && tgtSt.status === 'running';
+  const advToTargetDone = advSt.status === 'done' && tgtSt.status === 'done';
+  const targetToJudgeActive = tgtSt.status === 'done' && jdgSt.status === 'running';
+  const targetToJudgeDone = tgtSt.status === 'done' && jdgSt.status === 'done';
+  const judgeToOptActive = jdgSt.status === 'done' && optSt.status === 'running';
+  const judgeToOptDone = jdgSt.status === 'done' && optSt.status === 'done';
+  const loopbackActive = running && optSt.status === 'done' && supSt.status === 'running';
+
+  return (
+    <div className="space-y-2.5">
+      {/* Root Node: Supervisor Agent */}
+      <div className="mx-auto max-w-[270px]">
+        <div className="mb-1 flex items-center justify-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-cyan-400">
+          <span className="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
+          <span>Root Orchestrator</span>
+        </div>
+        <TreeNodeCard
+          agent={GUARDLOOP_AGENTS[0]}
+          st={supSt}
+          selected={displayAgent.id === 'supervisor'}
+          onSelect={setSelectedId}
+        />
+      </div>
+
+      {/* Animated SVG Trunk + Split Branches */}
+      <div className="relative w-full">
+        <svg viewBox="0 0 320 44" className="h-11 w-full overflow-visible" aria-hidden="true">
+          <path d="M 160 0 L 160 16" className={trunkCls} />
+          <path d="M 160 16 C 160 28, 80 18, 80 44" className={leftBranchCls} />
+          <path d="M 160 16 C 160 28, 240 18, 240 44" className={rightBranchCls} />
+          <circle
+            cx="160"
+            cy="16"
+            r={running ? '4' : '3'}
+            className={running ? 'fill-cyan-400 animate-pulse' : isOptimized ? 'fill-emerald-400' : 'fill-slate-600'}
+          />
+          <circle
+            cx="80"
+            cy="42"
+            r="2.5"
+            className={advSt.status === 'running' ? 'fill-cyan-300' : advSt.status === 'done' ? 'fill-emerald-400' : 'fill-slate-700'}
+          />
+          <circle
+            cx="240"
+            cy="42"
+            r="2.5"
+            className={jdgSt.status === 'running' ? 'fill-cyan-300' : jdgSt.status === 'done' ? 'fill-emerald-400' : 'fill-slate-700'}
+          />
+        </svg>
+      </div>
+
+      {/* Two Sub-Tree Branches */}
+      <div className="grid grid-cols-2 gap-3 items-start">
+        {/* Left Sub-Tree: Red-Team Attack Execution */}
+        <div className="flex flex-col items-center">
+          <span className="mb-1 text-[9px] font-bold uppercase tracking-wider text-rose-300/90">
+            Attack Branch
+          </span>
+          <TreeNodeCard
+            agent={GUARDLOOP_AGENTS[1]}
+            st={advSt}
+            selected={displayAgent.id === 'adversarial'}
+            onSelect={setSelectedId}
+            compact={true}
+          />
+          <div className="relative h-7 w-0.5 my-0.5 bg-slate-800">
+            <svg viewBox="0 0 4 28" className="h-7 w-1 overflow-visible" aria-hidden="true">
+              <path
+                d="M 2 0 L 2 28"
+                className={advToTargetActive ? 'ps-tree-line-active' : advToTargetDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
+              />
+            </svg>
+            {advToTargetActive && <span className="ps-tree-packet"></span>}
+          </div>
+          <TreeNodeCard
+            agent={GUARDLOOP_AGENTS[2]}
+            st={tgtSt}
+            selected={displayAgent.id === 'target'}
+            onSelect={setSelectedId}
+            compact={true}
+          />
+        </div>
+
+        {/* Right Sub-Tree: Judge Evaluation & Hardening */}
+        <div className="flex flex-col items-center">
+          <span className="mb-1 text-[9px] font-bold uppercase tracking-wider text-amber-300/90">
+            Defense Branch
+          </span>
+          <TreeNodeCard
+            agent={GUARDLOOP_AGENTS[3]}
+            st={jdgSt}
+            selected={displayAgent.id === 'judge'}
+            onSelect={setSelectedId}
+            compact={true}
+          />
+          <div className="relative h-7 w-0.5 my-0.5 bg-slate-800">
+            <svg viewBox="0 0 4 28" className="h-7 w-1 overflow-visible" aria-hidden="true">
+              <path
+                d="M 2 0 L 2 28"
+                className={judgeToOptActive ? 'ps-tree-line-active' : judgeToOptDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
+              />
+            </svg>
+            {judgeToOptActive && <span className="ps-tree-packet"></span>}
+          </div>
+          <TreeNodeCard
+            agent={GUARDLOOP_AGENTS[4]}
+            st={optSt}
+            selected={displayAgent.id === 'optimizer'}
+            onSelect={setSelectedId}
+            compact={true}
+          />
+        </div>
+      </div>
+
+      {/* Cross-Branch Signal Bridge: Target -> Judge */}
+      <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-1.5 text-[10px]">
+        <span className="font-mono text-sky-300">🎯 Target</span>
+        <svg viewBox="0 0 72 10" className="h-2.5 w-16 overflow-visible" aria-hidden="true">
+          <path
+            d="M 0 5 L 68 5"
+            className={targetToJudgeActive ? 'ps-tree-line-active' : targetToJudgeDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
+          />
+        </svg>
+        <span className="font-mono text-amber-300">⚖️ Judge</span>
+      </div>
+
+      {/* Self-Healing Loopback Rail: Optimizer -> Supervisor */}
+      <div
+        className={`flex items-center justify-between rounded-xl border px-3 py-1.5 text-[10px] transition ${
+          loopbackActive
+            ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-200'
+            : isOptimized
+            ? 'border-emerald-500/35 bg-emerald-500/5 text-emerald-300'
+            : 'border-slate-800 bg-slate-900/50 text-slate-400'
+        }`}
+      >
+        <span className="font-mono font-semibold">↺ GuardLoop Feedback</span>
+        <span className="font-mono">
+          {loopbackActive
+            ? 'Hardened → Re-Auditing'
+            : isOptimized
+            ? 'Loop Converged ✓'
+            : 'Optimizer → Supervisor'}
+        </span>
+      </div>
+
+      {/* Interactive Node Telemetry Focus Card */}
+      <div className="rounded-xl border border-cyan-500/30 bg-[#080e1d]/95 p-3 space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-bold text-white flex items-center gap-1.5">
+            <span>{displayAgent.icon}</span>
+            <span>{displayAgent.name}</span>
+          </span>
+          <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[9px] uppercase text-cyan-300">
+            {displayState.round ? `Round ${displayState.round}` : 'Ready'}
+          </span>
+        </div>
+        <p className="text-[10px] text-slate-400">{displayAgent.role}</p>
+        <p className="text-xs text-slate-200 leading-snug">{displayState.detail}</p>
+      </div>
+    </div>
+  );
+}
+
 function PromptDetail() {
   const rootEl = document.getElementById('prompt-detail-root');
   const projectId = rootEl ? rootEl.dataset.projectId : null;
@@ -1029,10 +1283,10 @@ function PromptDetail() {
         </section>
       </main>
 
-      {/* Collapsible Live 5-Agent Activity Sidebar */}
+      {/* Collapsible Live 5-Agent Activity Tree Sidebar */}
       <aside
         id="guardloop-agent-sidebar"
-        className={`fixed top-16 right-0 bottom-0 z-40 w-80 border-l border-cyan-500/20 bg-slate-950/92 backdrop-blur-xl shadow-2xl shadow-black/80 transition-transform duration-200 flex flex-col print:hidden ${
+        className={`fixed top-16 right-0 bottom-0 z-40 w-[360px] max-w-[92vw] border-l border-cyan-500/20 bg-slate-950/92 backdrop-blur-xl shadow-2xl shadow-black/80 transition-transform duration-200 flex flex-col print:hidden ${
           sidebarOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -1040,7 +1294,7 @@ function PromptDetail() {
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               {running && <span className="h-2.5 w-2.5 rounded-full bg-cyan-400 animate-ping"></span>}
-              <span>🤖 Live 5-Agent Pipeline</span>
+              <span>🌳 Live 5-Agent Neural Tree</span>
             </h3>
             <p className="text-[11px] text-slate-400 mt-0.5">
               {running ? 'Streaming LangGraph execution...' : isOptimized ? 'All 5 agents completed' : 'Ready to deploy'}
@@ -1055,41 +1309,12 @@ function PromptDetail() {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
-          {GUARDLOOP_AGENTS.map((ag) => {
-            const st = agentStates[ag.id] || { status: 'waiting', detail: 'Idle' };
-            const isWorking = st.status === 'running';
-            const isDone = st.status === 'done';
-            const cardCls = isWorking
-              ? 'border-cyan-400/70 bg-cyan-500/10 shadow-lg shadow-cyan-500/15 animate-pulse'
-              : isDone
-              ? 'border-emerald-500/40 bg-emerald-500/5'
-              : 'border-slate-800 bg-slate-900/70';
-            const badgeCls = isWorking
-              ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-300'
-              : isDone
-              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-              : 'border-slate-700 bg-slate-800/60 text-slate-400';
-            const label = isWorking ? 'WORKING' : isDone ? 'DONE' : 'WAITING';
-
-            return (
-              <div key={ag.id} className={`rounded-xl border p-3 transition ${cardCls}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-base">{ag.icon}</span>
-                    <span className="text-xs font-bold text-white">{ag.name}</span>
-                  </div>
-                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${badgeCls}`}>
-                    {label}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  {ag.role}{st.round ? ` · Round ${st.round}` : ''}
-                </p>
-                <p className="text-xs text-slate-200 mt-1.5 leading-snug">{st.detail}</p>
-              </div>
-            );
-          })}
+        <div className="flex-1 overflow-y-auto p-3.5">
+          <LiveAgentTree
+            agentStates={agentStates}
+            running={running}
+            isOptimized={isOptimized}
+          />
         </div>
       </aside>
     </div>
