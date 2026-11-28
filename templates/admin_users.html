@@ -63,8 +63,11 @@
       <p id="kpi-inactive-users" class="mt-1.5 font-mono text-2xl font-bold text-rose-400">0</p>
     </div>
     <div class="ps-glass rounded-2xl p-4">
-      <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Administrators</p>
-      <p id="kpi-admin-users" class="mt-1.5 font-mono text-2xl font-bold text-amber-300">0</p>
+      <p class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Online Now</p>
+      <div class="mt-1.5 flex items-center gap-2">
+        <span class="ps-status-light-on h-2.5 w-2.5 rounded-full"></span>
+        <p id="kpi-online-users" class="font-mono text-2xl font-bold text-emerald-300">0</p>
+      </div>
     </div>
   </div>
 
@@ -146,7 +149,6 @@
           <label for="crud-role" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Role</label>
           <select id="crud-role" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-cyan-500 focus:outline-none">
             <option value="user">USER</option>
-            <option value="admin">ADMIN</option>
           </select>
         </div>
 
@@ -175,5 +177,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/admin_users.js' %}?v=20261128c"></script>
+<script src="{% static 'js/admin_users.js' %}?v=20261129b"></script>
 {% endblock %}

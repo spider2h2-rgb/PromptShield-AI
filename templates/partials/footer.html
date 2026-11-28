@@ -1,63 +1,157 @@
-<footer id="ps-global-footer" class="border-t border-slate-800/80 bg-[#05070e]/90 backdrop-blur-xl ps-no-print mt-auto">
-  <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8">
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
-      <!-- Brand -->
-      <div class="md:col-span-1 space-y-3">
-        <a href="/" class="inline-flex items-center gap-2.5">
-          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-md shadow-cyan-500/20">
-            <svg class="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<footer id="ps-global-footer" class="relative overflow-hidden border-t border-slate-800/80 bg-[#050812]/95 backdrop-blur-xl ps-no-print mt-auto">
+  <!-- Subtle Top Cyber Accent Line -->
+  <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent"></div>
+  <div aria-hidden="true" class="pointer-events-none absolute -top-24 left-1/2 h-40 w-96 -translate-x-1/2 rounded-full bg-cyan-500/8 blur-3xl"></div>
+
+  <div class="relative mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 pt-10 pb-7">
+    <!-- Main Responsive Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-7">
+      <!-- Brand & Live Engine Status -->
+      <div class="sm:col-span-2 lg:col-span-4 space-y-4 min-w-0">
+        <a href="/" class="inline-flex items-center gap-2.5 group">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 via-sky-500 to-indigo-600 shadow-lg shadow-cyan-500/20 group-hover:shadow-cyan-400/40 transition">
+            <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
             </svg>
           </div>
-          <span class="font-display text-sm font-bold text-white">PromptShield AI</span>
+          <div class="leading-tight">
+            <div class="flex items-center gap-1.5">
+              <span class="font-display text-base font-bold tracking-tight text-white">PromptShield AI</span>
+              <span class="rounded border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-cyan-300">GuardLoop</span>
+            </div>
+            <span class="text-[10px] uppercase tracking-widest text-slate-500">5-Agent LLMOps Defense</span>
+          </div>
         </a>
-        <p class="text-xs text-slate-400 leading-relaxed">
-          Enterprise 5-Agent GuardLoop LLMOps &amp; Autonomous Prompt Hardening Platform.
+
+        <p class="text-xs sm:text-[13px] text-slate-400 leading-relaxed max-w-md">
+          Enterprise autonomous red-teaming &amp; system prompt hardening platform powered by a closed-loop 5-agent LangGraph architecture.
         </p>
-        <div class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">
-          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          GuardLoop 5-Agent Engine Online
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
+          <span class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-300">
+            <span class="ps-status-light-on h-2 w-2 rounded-full shrink-0"></span>
+            <span>5-Agent Engine Online</span>
+          </span>
+          <a href="/#contact" class="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1 text-[11px] font-mono text-slate-300 hover:border-cyan-500/40 hover:text-cyan-300 transition">
+            <span>✉️</span>
+            <span class="truncate">support@promptshield.ai</span>
+          </a>
         </div>
       </div>
 
-      <!-- Platform -->
-      <div>
-        <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-3">Platform</h3>
-        <ul class="space-y-2 text-xs text-slate-400">
-          <li><a href="/" class="hover:text-cyan-300 transition">🏠 Home</a></li>
-          <li><a href="/#about" class="hover:text-cyan-300 transition">ℹ️ About</a></li>
-          <li><a href="/#contact" class="hover:text-cyan-300 transition">✉️ Contact Us</a></li>
-          <li><a href="/dashboard/" class="hover:text-cyan-300 transition">🛡️ GuardLoop Dashboard</a></li>
+      <!-- Platform Links -->
+      <div class="lg:col-span-3 min-w-0">
+        <h3 class="text-[11px] font-bold uppercase tracking-widest text-slate-300 mb-3 flex items-center gap-2">
+          <span class="h-1 w-1 rounded-full bg-cyan-400"></span>
+          <span>Platform</span>
+        </h3>
+        <ul class="grid grid-cols-2 sm:grid-cols-1 gap-x-4 gap-y-1.5 text-xs text-slate-400">
+          <li>
+            <a href="/" class="inline-flex items-center gap-2 py-1 hover:text-cyan-300 transition">
+              <span class="text-slate-500">›</span><span>Home Overview</span>
+            </a>
+          </li>
+          <li>
+            <a href="/#about" class="inline-flex items-center gap-2 py-1 hover:text-cyan-300 transition">
+              <span class="text-slate-500">›</span><span>About Platform</span>
+            </a>
+          </li>
+          <li>
+            <a href="/#contact" class="inline-flex items-center gap-2 py-1 hover:text-cyan-300 transition">
+              <span class="text-slate-500">›</span><span>Contact Us</span>
+            </a>
+          </li>
+          <li>
+            <a href="/dashboard/" class="inline-flex items-center gap-2 py-1 hover:text-cyan-300 transition">
+              <span class="text-slate-500">›</span><span>GuardLoop Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="/testing/" class="inline-flex items-center gap-2 py-1 hover:text-cyan-300 transition">
+              <span class="text-slate-500">›</span><span>Testing &amp; Accuracy</span>
+            </a>
+          </li>
         </ul>
       </div>
 
-      <!-- Architecture -->
-      <div>
-        <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-3">5-Agent Stack</h3>
+      <!-- 5-Agent Stack -->
+      <div class="lg:col-span-3 min-w-0">
+        <h3 class="text-[11px] font-bold uppercase tracking-widest text-slate-300 mb-3 flex items-center gap-2">
+          <span class="h-1 w-1 rounded-full bg-indigo-400"></span>
+          <span>5-Agent Stack</span>
+        </h3>
         <ul class="space-y-2 text-xs text-slate-400">
-          <li>Supervisor &amp; Strategy Router</li>
-          <li>Adversarial 7-Probe Red-Teamer</li>
-          <li>Target Sandbox Simulator</li>
-          <li>Judge Evaluator &amp; Optimizer</li>
+          <li class="flex items-center gap-2">
+            <span class="h-1.5 w-1.5 rounded-full bg-cyan-400/70 shrink-0"></span>
+            <span class="truncate">Supervisor &amp; Strategy Router</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="h-1.5 w-1.5 rounded-full bg-rose-400/70 shrink-0"></span>
+            <span class="truncate">Adversarial 7-Probe Red-Teamer</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="h-1.5 w-1.5 rounded-full bg-amber-400/70 shrink-0"></span>
+            <span class="truncate">Isolated Target Simulator</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400/70 shrink-0"></span>
+            <span class="truncate">Judge Evaluator &amp; Optimizer</span>
+          </li>
         </ul>
       </div>
 
-      <!-- Access -->
-      <div>
-        <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-3">Workspace Access</h3>
-        <ul class="space-y-2 text-xs text-slate-400">
-          <li><a href="/login/" class="hover:text-cyan-300 transition">🔑 Operator Sign In</a></li>
-          <li><a href="/register/" class="hover:text-cyan-300 transition">✨ Create Account</a></li>
-          <li><a href="/dashboard/" class="hover:text-cyan-300 transition">📁 Prompt Projects</a></li>
-        </ul>
+      <!-- Workspace Access + Back to Top -->
+      <div class="sm:col-span-2 lg:col-span-2 min-w-0 flex flex-col justify-between gap-4">
+        <div>
+          <h3 class="text-[11px] font-bold uppercase tracking-widest text-slate-300 mb-3 flex items-center gap-2">
+            <span class="h-1 w-1 rounded-full bg-emerald-400"></span>
+            <span>Workspace</span>
+          </h3>
+          <ul class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-x-4 gap-y-1.5 text-xs text-slate-400">
+            <li class="ps-guest-only">
+              <a href="/login/" class="inline-flex items-center gap-2 py-1 hover:text-cyan-300 transition">
+                <span>🔑</span><span>Sign In</span>
+              </a>
+            </li>
+            <li class="ps-guest-only">
+              <a href="/register/" class="inline-flex items-center gap-2 py-1 hover:text-cyan-300 transition">
+                <span>✨</span><span>Create Account</span>
+              </a>
+            </li>
+            <li>
+              <a href="/dashboard/" class="inline-flex items-center gap-2 py-1 hover:text-cyan-300 transition">
+                <span>📁</span><span>Prompt Projects</span>
+              </a>
+            </li>
+            <li>
+              <a href="/profile/" class="inline-flex items-center gap-2 py-1 hover:text-cyan-300 transition">
+                <span>👤</span><span>Profile Settings</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <button
+          type="button"
+          onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+          aria-label="Back to top"
+          class="inline-flex self-start items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-1.5 text-[11px] font-medium text-slate-300 hover:border-cyan-500/45 hover:bg-cyan-500/10 hover:text-cyan-200 transition cursor-pointer"
+        >
+          <span>↑</span>
+          <span>Back to Top</span>
+        </button>
       </div>
     </div>
 
-    <div class="mt-8 pt-5 border-t border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
-      <p>&copy; 2026 PromptShield AI. Autonomous 5-Agent GuardLoop LLMOps Platform.</p>
-      <div class="flex items-center gap-2 font-mono">
-        <span class="rounded border border-slate-800 bg-slate-900/70 px-2 py-0.5 text-slate-400">Django + LangGraph</span>
-        <span class="rounded border border-slate-800 bg-slate-900/70 px-2 py-0.5 text-slate-400">Ollama / Groq</span>
+    <!-- Bottom Legal & Stack Bar -->
+    <div class="mt-8 pt-5 border-t border-slate-800/75 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-[11px] text-slate-500">
+      <p class="leading-relaxed">
+        &copy; 2026 <span class="font-semibold text-slate-300">PromptShield AI</span>. Autonomous 5-Agent GuardLoop LLMOps Platform.
+      </p>
+      <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2 font-mono text-[10px]">
+        <span class="rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-1 text-slate-400">Django + LangGraph</span>
+        <span class="rounded-lg border border-slate-800 bg-slate-900/75 px-2.5 py-1 text-slate-400">Ollama / Groq</span>
+        <span class="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-300">JWT Secured</span>
       </div>
     </div>
   </div>

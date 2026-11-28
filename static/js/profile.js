@@ -250,6 +250,21 @@
       const shell = safeEl('profile-shell');
       shell.classList.remove('hidden');
       shell.classList.add('flex');
+
+      function focusPasswordSectionIfHashed() {
+        if (window.location.hash !== '#change-password') return;
+        const pwdSection = safeEl('change-password');
+        const curInput = safeEl('current-password');
+        if (pwdSection) {
+          pwdSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        if (curInput) {
+          window.setTimeout(() => curInput.focus(), 250);
+        }
+      }
+
+      focusPasswordSectionIfHashed();
+      window.addEventListener('hashchange', focusPasswordSectionIfHashed);
     } catch (_err) {
       api.storage.clear();
       window.location.replace('/login/');

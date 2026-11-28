@@ -49,14 +49,24 @@
           >
             A
           </div>
+          <span
+            id="profile-online-dot"
+            title="Online"
+            aria-label="Online"
+            class="ps-status-light-on absolute -bottom-1 -right-1 h-4 w-4 rounded-full ring-4 ring-[#0b101e] transition-all duration-300"
+          ></span>
         </div>
 
         <div class="space-y-1">
           <p id="profile-summary-name" class="font-display text-lg font-bold text-white">—</p>
           <p id="profile-summary-email" class="text-xs text-slate-400">—</p>
-          <div class="flex items-center justify-center gap-2 pt-1">
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
             <span id="profile-summary-role" class="rounded border border-cyan-500/30 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-cyan-300">USER</span>
             <span id="profile-summary-status" class="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">Active</span>
+            <span id="profile-presence-badge" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+              <span id="profile-presence-dot" class="ps-status-light-on h-2 w-2 rounded-full"></span>
+              <span id="profile-presence-text">Online</span>
+            </span>
           </div>
         </div>
       </div>
@@ -149,7 +159,7 @@
       </section>
 
       <!-- Change Password -->
-      <section class="ps-glass rounded-2xl p-6 space-y-4">
+      <section id="change-password" class="scroll-mt-24 ps-glass rounded-2xl p-6 space-y-4">
         <div>
           <h2 class="font-display text-base font-bold text-white">Change Password</h2>
           <p class="text-xs text-slate-400 mt-0.5">Verify your current password before setting a new password (min 8 characters).</p>
@@ -211,5 +221,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/profile.js' %}?v=20261128c"></script>
+<script src="{% static 'js/profile.js' %}?v=20261129a"></script>
 {% endblock %}

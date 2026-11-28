@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model, login as django_login, logout as django_logout
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -179,7 +180,32 @@ class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        ensure_users_schema()
+        request.user.last_seen = timezone.now()
+        request.user.save(update_fields=['last_seen'])
         return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
+
+
+class PresenceHeartbeatView(APIView):
+    """POST /api/auth/presence/ — Updates or clears the authenticated user's online presence."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        ensure_users_schema()
+        desired = str(request.data.get('status', 'online')).strip().lower()
+        if desired == 'offline':
+            request.user.last_seen = None
+        else:
+            request.user.last_seen = timezone.now()
+        request.user.save(update_fields=['last_seen'])
+        return Response(
+            {
+                'is_online': bool(request.user.is_online),
+                'last_seen': request.user.last_seen,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class SessionSyncView(APIView):
@@ -287,8 +313,10 @@ class AdminUserListCreateView(APIView):
     permission_classes = [IsAuthenticated, IsAdminRole]
 
     def get(self, request):
+        ensure_users_schema()
         users_qs = (
-            PlatformUser.objects.annotate(project_count=Count('prompt_projects'))
+            PlatformUser.objects.filter(role=PlatformUser.ROLE_USER)
+            .annotate(project_count=Count('prompt_projects'))
             .order_by('-created_at')
         )
         return Response(

@@ -230,8 +230,77 @@
     });
   }
 
+  let isSignedInUser = false;
+  let presenceTimerId = null;
+
+  function applyOnlineLight(isOnline) {
+    const label = isOnline ? 'Online' : 'Offline';
+    ['header-online-dot', 'profile-online-dot', 'profile-presence-dot'].forEach(function (id) {
+      const dot = safeEl(id);
+      if (!dot) return;
+      dot.classList.toggle('ps-status-light-on', Boolean(isOnline));
+      dot.classList.toggle('ps-status-light-off', !isOnline);
+      dot.setAttribute('title', label);
+      dot.setAttribute('aria-label', label);
+    });
+
+    const badge = safeEl('profile-presence-badge');
+    const text = safeEl('profile-presence-text');
+    if (text) text.textContent = label;
+    if (badge) {
+      badge.className = isOnline
+        ? 'inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300'
+        : 'inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-0.5 text-[10px] font-semibold text-slate-400';
+    }
+  }
+
+  function syncPresenceLight() {
+    const online = Boolean(isSignedInUser && navigator.onLine !== false);
+    applyOnlineLight(online);
+    return online;
+  }
+
+  function sendPresenceHeartbeat() {
+    const api = window.PromptShieldAPI;
+    if (!isSignedInUser || navigator.onLine === false || !api || !api.storage || !api.storage.getAccess()) {
+      return;
+    }
+    if (typeof api.pingPresence === 'function') {
+      api.pingPresence('online').catch(function () {
+        if (navigator.onLine === false) {
+          applyOnlineLight(false);
+        }
+      });
+    }
+  }
+
+  function initPresenceMonitor() {
+    window.addEventListener('online', function () {
+      if (syncPresenceLight()) {
+        sendPresenceHeartbeat();
+      }
+    });
+    window.addEventListener('offline', function () {
+      applyOnlineLight(false);
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && syncPresenceLight()) {
+        sendPresenceHeartbeat();
+      }
+    });
+
+    if (!presenceTimerId) {
+      presenceTimerId = window.setInterval(function () {
+        if (!document.hidden && isSignedInUser && navigator.onLine !== false) {
+          sendPresenceHeartbeat();
+        }
+      }, 45000);
+    }
+  }
+
   function applyUserToShell(user) {
     if (!user || !user.username) return;
+    isSignedInUser = true;
     const isAdmin = user.role === 'admin' || user.is_staff === true;
     const isWorkspace = Boolean(safeEl('workspace-sidebar'));
 
@@ -245,6 +314,12 @@
       userWrap.classList.remove('hidden');
       userWrap.classList.add('flex');
     }
+
+    document.querySelectorAll('.ps-guest-only').forEach(function (el) {
+      el.classList.add('hidden');
+    });
+
+    syncPresenceLight();
 
     const hName = safeEl('header-username');
     if (hName) hName.textContent = user.username;
@@ -321,6 +396,8 @@
     handlers.forEach(function (btn) {
       btn.addEventListener('click', async function (e) {
         e.preventDefault();
+        isSignedInUser = false;
+        applyOnlineLight(false);
         if (window.PromptShieldAPI) {
           try {
             await window.PromptShieldAPI.logout();
@@ -335,6 +412,7 @@
 
   window.PromptShieldShell = {
     applyUser: applyUserToShell,
+    syncPresence: syncPresenceLight,
     openNewProjectModal: openNewProjectModal,
     closeNewProjectModal: closeNewProjectModal,
     updateSidebarStats: function (stats) {
@@ -355,6 +433,7 @@
     initAccountDropdown();
     initNewProjectModal();
     initLogoutButtons();
+    initPresenceMonitor();
     syncAuthUI();
   }
 

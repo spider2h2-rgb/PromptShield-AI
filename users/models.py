@@ -1,14 +1,17 @@
+from datetime import timedelta
+
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.exceptions import ValidationError
 from django.db import connection, models
 from django.utils import timezone
 
 _USERS_SCHEMA_VERIFIED = False
+ONLINE_WINDOW_SECONDS = 120
 
 
 def ensure_users_schema() -> None:
     """
-    Idempotently ensures optional columns (like `profile_image`) exist on the
+    Idempotently ensures optional columns (`profile_image`, `last_seen`) exist on the
     unmanaged `users` table across both MySQL and SQLite once per process.
     """
     global _USERS_SCHEMA_VERIFIED
@@ -27,6 +30,11 @@ def ensure_users_schema() -> None:
                     cursor.execute(
                         "ALTER TABLE users ADD COLUMN profile_image VARCHAR(500) NULL AFTER last_login"
                     )
+                cursor.execute("SHOW COLUMNS FROM users LIKE 'last_seen'")
+                if not cursor.fetchone():
+                    cursor.execute(
+                        "ALTER TABLE users ADD COLUMN last_seen DATETIME NULL AFTER profile_image"
+                    )
                 _USERS_SCHEMA_VERIFIED = True
             elif vendor == 'sqlite':
                 cursor.execute(
@@ -38,6 +46,8 @@ def ensure_users_schema() -> None:
                 cols = {row[1] for row in cursor.fetchall()}
                 if 'profile_image' not in cols:
                     cursor.execute("ALTER TABLE users ADD COLUMN profile_image VARCHAR(500) NULL")
+                if 'last_seen' not in cols:
+                    cursor.execute("ALTER TABLE users ADD COLUMN last_seen DATETIME NULL")
                 _USERS_SCHEMA_VERIFIED = True
     except Exception:
         # Never block callers if table isn't initialized yet
@@ -67,6 +77,7 @@ class PlatformUser(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
     last_login = models.DateTimeField(null=True, blank=True)
     profile_image = models.CharField(max_length=500, null=True, blank=True)
+    last_seen = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'users'
@@ -74,6 +85,18 @@ class PlatformUser(models.Model):
 
     def __str__(self):
         return f'{self.username} ({self.role})'
+
+    @property
+    def is_online(self) -> bool:
+        if not self.is_active or not self.refresh_token or not self.last_seen:
+            return False
+        seen = self.last_seen
+        now = timezone.now()
+        if timezone.is_naive(seen) and timezone.is_aware(now):
+            seen = timezone.make_aware(seen, timezone.get_current_timezone())
+        elif timezone.is_aware(seen) and timezone.is_naive(now):
+            now = timezone.make_aware(now, timezone.get_current_timezone())
+        return (now - seen) <= timedelta(seconds=ONLINE_WINDOW_SECONDS)
 
     @property
     def is_authenticated(self):

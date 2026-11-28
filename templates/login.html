@@ -3,21 +3,18 @@
 {% block title %}Sign In — PromptShield AI{% endblock %}
 
 {% block content %}
-<div class="min-h-screen flex flex-col">
+<div id="auth-redirect-gate" class="hidden fixed inset-0 z-50 items-center justify-center bg-[#05070e]">
+  <div class="flex flex-col items-center gap-3">
+    <div class="h-10 w-10 animate-spin rounded-full border-2 border-slate-700 border-t-cyan-400"></div>
+    <p class="text-xs uppercase tracking-widest text-slate-400">Active session detected — redirecting to Dashboard...</p>
+  </div>
+</div>
+
+<div id="login-page-shell" class="min-h-screen flex flex-col">
   {% include "partials/header.html" with is_public_nav=True active_nav="login" %}
 
   <main class="flex-1 flex items-center justify-center px-4 py-12 relative overflow-hidden">
     <div class="w-full max-w-md relative z-10 space-y-5">
-      <!-- Already Logged In Banner (Shown if valid JWT session exists) -->
-      <div id="already-logged-in-banner" class="hidden rounded-2xl border border-cyan-500/40 bg-cyan-500/10 backdrop-blur-xl px-4 py-3 text-xs text-cyan-200 items-center justify-between gap-3">
-        <div>
-          <span class="font-semibold">Active Session:</span> <span id="active-session-user">—</span>
-        </div>
-        <a href="/dashboard/" class="shrink-0 rounded-lg bg-cyan-500/25 border border-cyan-400/40 px-3 py-1.5 font-semibold text-white hover:bg-cyan-500/35 transition">
-          Go to Dashboard →
-        </a>
-      </div>
-
       <!-- Brand Title -->
       <div class="text-center">
         <div class="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-lg shadow-cyan-500/25 mb-3">
@@ -103,46 +100,78 @@
 
 {% block extra_scripts %}
 <script>
-  // Show active session notice if already signed in, while keeping Login/Register accessible
-  (async function checkExistingSession() {
-    if (window.PromptShieldAPI && window.PromptShieldAPI.storage.getAccess()) {
+  (function () {
+    const gate = document.getElementById('auth-redirect-gate');
+    const shell = document.getElementById('login-page-shell');
+
+    function showGate() {
+      if (gate) {
+        gate.classList.remove('hidden');
+        gate.classList.add('flex');
+      }
+      if (shell) shell.classList.add('hidden');
+    }
+
+    function showLoginForm() {
+      if (gate) {
+        gate.classList.add('hidden');
+        gate.classList.remove('flex');
+      }
+      if (shell) shell.classList.remove('hidden');
+    }
+
+    async function enforceGuestOnly() {
+      const api = window.PromptShieldAPI;
+      if (!api || !api.storage) return;
+      const hasToken = Boolean(api.storage.getAccess() || api.storage.getRefresh());
+      if (!hasToken) {
+        showLoginForm();
+        return;
+      }
+
+      showGate();
       try {
-        const me = await window.PromptShieldAPI.getMe();
-        const banner = document.getElementById('already-logged-in-banner');
-        const userSpan = document.getElementById('active-session-user');
-        if (banner && userSpan && me && me.username) {
-          userSpan.textContent = me.username;
-          banner.classList.remove('hidden');
-          banner.classList.add('flex');
+        const me = await api.getMe();
+        if (me && me.username) {
+          window.location.replace('/dashboard/');
+          return;
         }
       } catch (_err) {
-        window.PromptShieldAPI.storage.clear();
+        api.storage.clear();
       }
+      showLoginForm();
     }
+
+    // Immediately hide login form before paint if tokens exist
+    if (localStorage.getItem('ps_access_token') || localStorage.getItem('ps_refresh_token')) {
+      showGate();
+    }
+    enforceGuestOnly();
+    window.addEventListener('pageshow', enforceGuestOnly);
+
+    const form = document.getElementById('login-form');
+    const errorBox = document.getElementById('error-box');
+    const submitBtn = document.getElementById('submit-btn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBox.classList.add('hidden');
+      errorBox.textContent = '';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Authenticating...';
+
+      try {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        await window.PromptShieldAPI.login({ username, password });
+        window.location.replace('/dashboard/');
+      } catch (err) {
+        errorBox.textContent = err.message || 'Invalid username or password.';
+        errorBox.classList.remove('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Sign In to Workspace';
+      }
+    });
   })();
-
-  const form = document.getElementById('login-form');
-  const errorBox = document.getElementById('error-box');
-  const submitBtn = document.getElementById('submit-btn');
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    errorBox.classList.add('hidden');
-    errorBox.textContent = '';
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Authenticating...';
-
-    try {
-      const username = document.getElementById('username').value.trim();
-      const password = document.getElementById('password').value;
-      await window.PromptShieldAPI.login({ username, password });
-      window.location.replace('/dashboard/');
-    } catch (err) {
-      errorBox.textContent = err.message || 'Invalid username or password.';
-      errorBox.classList.remove('hidden');
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Sign In to Workspace';
-    }
-  });
 </script>
 {% endblock %}

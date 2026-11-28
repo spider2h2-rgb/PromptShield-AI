@@ -43,9 +43,11 @@ def generate_tokens_for_user(user: PlatformUser) -> dict:
     access_token = jwt.encode(access_payload, cfg['SIGNING_KEY'], algorithm=cfg['ALGORITHM'])
     refresh_token = jwt.encode(refresh_payload, cfg['SIGNING_KEY'], algorithm=cfg['ALGORITHM'])
 
+    now_django = timezone.now()
     user.refresh_token = refresh_token
-    user.last_login = timezone.now()
-    user.save(update_fields=['refresh_token', 'last_login'])
+    user.last_login = now_django
+    user.last_seen = now_django
+    user.save(update_fields=['refresh_token', 'last_login', 'last_seen'])
 
     return {
         'access': access_token,
@@ -102,7 +104,8 @@ def blacklist_refresh_token(user: PlatformUser, refresh_token_str: str) -> None:
         raise exceptions.AuthenticationFailed('Refresh token is already blacklisted or invalid.')
 
     user.refresh_token = None
-    user.save(update_fields=['refresh_token'])
+    user.last_seen = None
+    user.save(update_fields=['refresh_token', 'last_seen'])
 
 
 class PlatformJWTAuthentication(authentication.BaseAuthentication):

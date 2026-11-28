@@ -3,7 +3,14 @@
 {% block title %}Create Account — PromptShield AI{% endblock %}
 
 {% block content %}
-<div class="min-h-screen flex flex-col">
+<div id="auth-redirect-gate" class="hidden fixed inset-0 z-50 items-center justify-center bg-[#05070e]">
+  <div class="flex flex-col items-center gap-3">
+    <div class="h-10 w-10 animate-spin rounded-full border-2 border-slate-700 border-t-cyan-400"></div>
+    <p class="text-xs uppercase tracking-widest text-slate-400">Active session detected — redirecting to Dashboard...</p>
+  </div>
+</div>
+
+<div id="register-page-shell" class="min-h-screen flex flex-col">
   {% include "partials/header.html" with is_public_nav=True active_nav="register" %}
 
   <main class="flex-1 flex items-center justify-center px-4 py-12 relative overflow-hidden">
@@ -106,31 +113,80 @@
 
 {% block extra_scripts %}
 <script>
-  const form = document.getElementById('register-form');
-  const errorBox = document.getElementById('error-box');
-  const submitBtn = document.getElementById('submit-btn');
+  (function () {
+    const gate = document.getElementById('auth-redirect-gate');
+    const shell = document.getElementById('register-page-shell');
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    errorBox.classList.add('hidden');
-    errorBox.textContent = '';
-
-    const username = document.getElementById('username').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
-
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Creating account...';
-
-    try {
-      await window.PromptShieldAPI.register({ username, email, password });
-      window.location.replace('/dashboard/');
-    } catch (err) {
-      errorBox.textContent = err.message || 'Registration failed. Please check your details.';
-      errorBox.classList.remove('hidden');
-      submitBtn.disabled = false;
-      submitBtn.textContent = 'Create Account';
+    function showGate() {
+      if (gate) {
+        gate.classList.remove('hidden');
+        gate.classList.add('flex');
+      }
+      if (shell) shell.classList.add('hidden');
     }
-  });
+
+    function showRegisterForm() {
+      if (gate) {
+        gate.classList.add('hidden');
+        gate.classList.remove('flex');
+      }
+      if (shell) shell.classList.remove('hidden');
+    }
+
+    async function enforceGuestOnly() {
+      const api = window.PromptShieldAPI;
+      if (!api || !api.storage) return;
+      const hasToken = Boolean(api.storage.getAccess() || api.storage.getRefresh());
+      if (!hasToken) {
+        showRegisterForm();
+        return;
+      }
+
+      showGate();
+      try {
+        const me = await api.getMe();
+        if (me && me.username) {
+          window.location.replace('/dashboard/');
+          return;
+        }
+      } catch (_err) {
+        api.storage.clear();
+      }
+      showRegisterForm();
+    }
+
+    if (localStorage.getItem('ps_access_token') || localStorage.getItem('ps_refresh_token')) {
+      showGate();
+    }
+    enforceGuestOnly();
+    window.addEventListener('pageshow', enforceGuestOnly);
+
+    const form = document.getElementById('register-form');
+    const errorBox = document.getElementById('error-box');
+    const submitBtn = document.getElementById('submit-btn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBox.classList.add('hidden');
+      errorBox.textContent = '';
+
+      const username = document.getElementById('username').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Creating account...';
+
+      try {
+        await window.PromptShieldAPI.register({ username, email, password });
+        window.location.replace('/dashboard/');
+      } catch (err) {
+        errorBox.textContent = err.message || 'Registration failed. Please check your details.';
+        errorBox.classList.remove('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Create Account';
+      }
+    });
+  })();
 </script>
 {% endblock %}

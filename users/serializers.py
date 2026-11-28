@@ -29,6 +29,8 @@ def _validate_unique_email(value: str, exclude_pk=None) -> str:
 class UserSerializer(serializers.ModelSerializer):
     """Serializer for returning authenticated user details from the `users` table."""
 
+    is_online = serializers.SerializerMethodField()
+
     class Meta:
         model = PlatformUser
         fields = (
@@ -37,11 +39,16 @@ class UserSerializer(serializers.ModelSerializer):
             'email',
             'role',
             'is_active',
+            'is_online',
             'profile_image',
             'created_at',
             'last_login',
+            'last_seen',
         )
         read_only_fields = fields
+
+    def get_is_online(self, obj):
+        return bool(obj.is_online)
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -229,6 +236,7 @@ class AdminUserUpdateSerializer(serializers.Serializer):
             instance.set_password(validated_data['password'])
         if 'is_active' in validated_data and not instance.is_active:
             instance.refresh_token = None
+            instance.last_seen = None
         instance.save()
         return instance
 

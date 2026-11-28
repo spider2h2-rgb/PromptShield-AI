@@ -201,6 +201,17 @@ const api = {
     return apiRequest(`${API_BASE}/session-sync/`, { method: 'POST', body: JSON.stringify({}) }, { auth: true });
   },
 
+  async pingPresence(status = 'online') {
+    return apiRequest(
+      `${API_BASE}/presence/`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ status }),
+      },
+      { auth: true }
+    );
+  },
+
   async logout() {
     const refresh = authStorage.getRefresh();
     try {

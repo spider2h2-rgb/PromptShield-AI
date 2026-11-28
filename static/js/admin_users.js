@@ -85,20 +85,23 @@
   }
 
   function updateKPIs() {
-    const total = allUsers.length;
-    const activeCount = allUsers.filter((u) => u.is_active !== false).length;
+    const usersOnly = allUsers.filter((u) => u.role !== 'admin');
+    const total = usersOnly.length;
+    const activeCount = usersOnly.filter((u) => u.is_active !== false).length;
     const inactiveCount = total - activeCount;
-    const adminCount = allUsers.filter((u) => u.role === 'admin').length;
+    const onlineCount = usersOnly.filter((u) => Boolean(u.is_online)).length;
 
     safeEl('kpi-total-users').textContent = total;
     safeEl('kpi-active-users').textContent = activeCount;
     safeEl('kpi-inactive-users').textContent = inactiveCount;
-    safeEl('kpi-admin-users').textContent = adminCount;
+    const onlineEl = safeEl('kpi-online-users');
+    if (onlineEl) onlineEl.textContent = onlineCount;
   }
 
   function getFilteredUsers() {
     const q = searchQuery.trim().toLowerCase();
     return allUsers.filter((u) => {
+      if (u.role === 'admin') return false;
       const isActive = u.is_active !== false;
       if (statusFilter === 'active' && !isActive) return false;
       if (statusFilter === 'inactive' && isActive) return false;
@@ -123,9 +126,16 @@
       .map((u) => {
         const isSelf = currentAdmin && Number(u.id) === Number(currentAdmin.id);
         const isActive = u.is_active !== false;
-        const avatar = u.profile_image
+        const isOnline = isSelf ? navigator.onLine !== false : Boolean(u.is_online);
+        const ledCls = isOnline ? 'ps-status-light-on' : 'ps-status-light-off';
+        const presenceTitle = isOnline ? 'Online' : 'Offline';
+        const avatarInner = u.profile_image
           ? `<img src="${esc(u.profile_image)}" alt="${esc(u.username)}" class="h-8 w-8 rounded-lg object-cover border border-cyan-500/35 shrink-0" />`
           : `<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500/80 to-indigo-600/80 text-xs font-bold text-white shrink-0">${esc((u.username || 'U').charAt(0).toUpperCase())}</span>`;
+        const avatar = `<span class="relative inline-flex shrink-0">${avatarInner}<span title="${presenceTitle}" aria-label="${presenceTitle}" class="${ledCls} absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#0b101e]"></span></span>`;
+        const presenceSub = isOnline
+          ? '<span class="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-400">Online</span>'
+          : '<span class="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500">Offline</span>';
 
         const roleCls = u.role === 'admin'
           ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
@@ -148,7 +158,10 @@
             <td class="py-3 pr-4">
               <div class="flex items-center gap-2.5">
                 ${avatar}
-                <span class="font-semibold text-white">${esc(u.username)}${isSelf ? ' <span class="text-[10px] text-cyan-400">(You)</span>' : ''}</span>
+                <div class="leading-tight">
+                  <span class="block font-semibold text-white">${esc(u.username)}${isSelf ? ' <span class="text-[10px] text-cyan-400">(You)</span>' : ''}</span>
+                  ${presenceSub}
+                </div>
               </div>
             </td>
             <td class="py-3 pr-4 text-slate-300">${esc(u.email)}</td>
@@ -339,7 +352,7 @@
         return;
       }
 
-      allUsers = await usersApi.list();
+      allUsers = (await usersApi.list()).filter((u) => u.role !== 'admin');
       initControls();
       renderTable();
 
@@ -347,6 +360,21 @@
       const shell = safeEl('admin-users-shell');
       shell.classList.remove('hidden');
       shell.classList.add('flex');
+
+      // Re-render online/offline LED immediately if browser connection toggles
+      window.addEventListener('online', renderTable);
+      window.addEventListener('offline', renderTable);
+
+      // Refresh multi-user online/offline presence every 20 seconds
+      window.setInterval(async () => {
+        if (document.hidden || navigator.onLine === false) return;
+        try {
+          allUsers = (await usersApi.list()).filter((u) => u.role !== 'admin');
+          renderTable();
+        } catch (_e) {
+          // Keep current view if offline or transient error
+        }
+      }, 20000);
     } catch (err) {
       if (err.status === 401) {
         api.storage.clear();
