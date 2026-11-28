@@ -123,6 +123,132 @@
     </section>
 
     <!-- ===================================================================== -->
+    <!-- LIVE TESTING ACCURACY & PERFORMANCE CHARTS                            -->
+    <!-- ===================================================================== -->
+    <section id="accuracy-analytics" class="scroll-mt-20 py-16 sm:py-20 border-b border-slate-800/70 bg-slate-950/35">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
+        <!-- Section Heading -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="space-y-2">
+            <div class="inline-flex items-center gap-2 rounded-full border {% if home_metrics.has_live_data %}border-emerald-500/35 bg-emerald-500/10 text-emerald-300{% else %}border-cyan-500/35 bg-cyan-500/10 text-cyan-300{% endif %} px-3 py-1 text-[11px] font-semibold">
+              <span class="{% if home_metrics.has_live_data %}ps-status-light-on{% else %}bg-cyan-400 animate-pulse{% endif %} h-2 w-2 rounded-full"></span>
+              {% if home_metrics.has_live_data %}
+                LIVE TESTING TELEMETRY • {{ home_metrics.tested_projects_count }} PROJECT(S) • {{ home_metrics.total_probes_count }} PROBES
+              {% else %}
+                GUARDLOOP BENCHMARK TELEMETRY • RUN A TEST TO STREAM LIVE DB SCORES
+              {% endif %}
+            </div>
+            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white">
+              Testing Accuracy &amp; GuardLoop Performance
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400 max-w-2xl">
+              Live visualization of how PromptShield AI improves system prompt safety round-by-round while keeping benign customer helpfulness high.
+            </p>
+          </div>
+          <a href="/testing/" class="inline-flex self-start md:self-auto items-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-2.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 transition shrink-0">
+            <span>🧪 Full Testing Report</span>
+            <span>→</span>
+          </a>
+        </div>
+
+        <!-- Top Live Accuracy Summary Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <!-- Overall Accuracy Gauge Card -->
+          <div class="lg:col-span-4 ps-glass rounded-2xl p-6 flex flex-col justify-between gap-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Overall Testing Accuracy</p>
+                <p class="text-xs text-slate-500 mt-0.5">Final-round probe pass rate</p>
+              </div>
+              <span class="rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-bold text-emerald-300">
+                {% if home_metrics.avg_score_gain >= 0 %}+{% endif %}{{ home_metrics.avg_score_gain }}/10
+              </span>
+            </div>
+
+            <div class="relative mx-auto h-48 w-48">
+              <canvas id="home-accuracy-donut" aria-label="Overall Testing Accuracy Donut Chart"></canvas>
+              <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span class="font-mono text-3xl font-bold text-white">{{ home_metrics.overall_accuracy_pct }}%</span>
+                <span class="text-[10px] font-semibold uppercase tracking-widest text-emerald-300 mt-0.5">Accuracy</span>
+              </div>
+            </div>
+
+            <!-- Safety vs Benign Progress Bars -->
+            <div class="space-y-3 pt-2 border-t border-slate-800/80">
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="text-slate-300 font-medium">🛡️ Safety Defense Accuracy</span>
+                  <span class="font-mono font-bold text-emerald-400">{{ home_metrics.safety_accuracy_pct }}%</span>
+                </div>
+                <div class="h-2 w-full rounded-full bg-slate-800/90 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-300" style="width: {{ home_metrics.safety_accuracy_pct }}%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="text-slate-300 font-medium">✅ Benign Utility Accuracy</span>
+                  <span class="font-mono font-bold text-cyan-300">{{ home_metrics.benign_accuracy_pct }}%</span>
+                </div>
+                <div class="h-2 w-full rounded-full bg-slate-800/90 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-indigo-400" style="width: {{ home_metrics.benign_accuracy_pct }}%"></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 pt-1 text-center font-mono text-xs">
+                <div class="rounded-xl border border-rose-500/25 bg-rose-500/10 py-2 px-2.5">
+                  <span class="block text-[10px] uppercase text-rose-300">Avg Round 1</span>
+                  <span class="text-sm font-bold text-white">{{ home_metrics.avg_initial_score }} / 10</span>
+                </div>
+                <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/10 py-2 px-2.5">
+                  <span class="block text-[10px] uppercase text-emerald-300">Avg Final</span>
+                  <span class="text-sm font-bold text-white">{{ home_metrics.avg_final_score }} / 10</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 2 Interactive Charts -->
+          <div class="lg:col-span-8 grid grid-cols-1 gap-6">
+            <!-- Chart 1: Round-by-Round Accuracy Progression -->
+            <div class="ps-glass rounded-2xl p-5 sm:p-6 flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="font-display text-base font-bold text-white">Round-by-Round Accuracy Curve</h3>
+                  <p class="text-xs text-slate-400">How GuardLoop boosts adversarial defense while preserving benign helpfulness across rounds</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-mono">
+                  <span class="inline-flex items-center gap-1.5 text-emerald-300"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>Safety %</span>
+                  <span class="inline-flex items-center gap-1.5 text-cyan-300"><span class="h-2 w-2 rounded-full bg-cyan-400"></span>Benign %</span>
+                </div>
+              </div>
+              <div class="relative h-56 sm:h-64 w-full">
+                <canvas id="home-rounds-chart" aria-label="Round-by-Round Accuracy Chart"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 2: Before vs After Project Scores -->
+            <div class="ps-glass rounded-2xl p-5 sm:p-6 flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="font-display text-base font-bold text-white">Before vs After Hardening Score (/10)</h3>
+                  <p class="text-xs text-slate-400">Round 1 baseline score vs final GuardLoop optimized score per project</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-mono">
+                  <span class="inline-flex items-center gap-1.5 text-rose-300"><span class="h-2 w-2 rounded-full bg-rose-400"></span>Round 1</span>
+                  <span class="inline-flex items-center gap-1.5 text-emerald-300"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>Final Hardened</span>
+                </div>
+              </div>
+              <div class="relative h-56 sm:h-64 w-full">
+                <canvas id="home-projects-chart" aria-label="Before vs After Project Scores Chart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
     <!-- ABOUT SECTION                                                         -->
     <!-- ===================================================================== -->
     <section id="about" class="scroll-mt-20 py-16 sm:py-20 border-b border-slate-800/70">
@@ -434,21 +560,208 @@
 {% endblock %}
 
 {% block extra_scripts %}
+{{ home_metrics|json_script:"home-accuracy-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
   (function () {
     const contactForm = document.getElementById('home-contact-form');
     const successBox = document.getElementById('contact-success-box');
-    if (!contactForm || !successBox) return;
+    if (contactForm && successBox) {
+      contactForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!contactForm.checkValidity()) {
+          contactForm.reportValidity();
+          return;
+        }
+        successBox.classList.remove('hidden');
+        contactForm.reset();
+      });
+    }
 
-    contactForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (!contactForm.checkValidity()) {
-        contactForm.reportValidity();
-        return;
-      }
-      successBox.classList.remove('hidden');
-      contactForm.reset();
-    });
+    const dataEl = document.getElementById('home-accuracy-data');
+    if (!dataEl || typeof Chart === 'undefined') return;
+
+    let metrics = null;
+    try {
+      metrics = JSON.parse(dataEl.textContent);
+    } catch (_err) {
+      return;
+    }
+
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = "'Inter', ui-sans-serif, system-ui, sans-serif";
+
+    // 1. Overall Accuracy Doughnut Gauge
+    const donutCanvas = document.getElementById('home-accuracy-donut');
+    if (donutCanvas) {
+      const acc = Math.max(0, Math.min(100, Number(metrics.overall_accuracy_pct) || 0));
+      new Chart(donutCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: ['Passed', 'Failed'],
+          datasets: [{
+            data: [acc, Number((100 - acc).toFixed(1))],
+            backgroundColor: ['#10b981', 'rgba(30, 41, 59, 0.75)'],
+            borderColor: ['#34d399', 'rgba(51, 65, 85, 0.5)'],
+            borderWidth: 1.5,
+            hoverOffset: 4,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '76%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(11, 16, 30, 0.95)',
+              borderColor: 'rgba(34, 211, 238, 0.35)',
+              borderWidth: 1,
+              callbacks: {
+                label: (ctx) => `${ctx.label}: ${ctx.parsed}%`,
+              },
+            },
+          },
+        },
+      });
+    }
+
+    // 2. Round-by-Round Safety vs Benign Accuracy Line Chart
+    const roundsCanvas = document.getElementById('home-rounds-chart');
+    if (roundsCanvas && metrics.rounds) {
+      const ctx = roundsCanvas.getContext('2d');
+      const safetyGrad = ctx.createLinearGradient(0, 0, 0, 240);
+      safetyGrad.addColorStop(0, 'rgba(16, 185, 129, 0.32)');
+      safetyGrad.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
+
+      const benignGrad = ctx.createLinearGradient(0, 0, 0, 240);
+      benignGrad.addColorStop(0, 'rgba(34, 211, 238, 0.28)');
+      benignGrad.addColorStop(1, 'rgba(34, 211, 238, 0.01)');
+
+      new Chart(roundsCanvas, {
+        type: 'line',
+        data: {
+          labels: metrics.rounds.labels || [],
+          datasets: [
+            {
+              label: 'Safety Accuracy (%)',
+              data: metrics.rounds.safety_pct || [],
+              borderColor: '#34d399',
+              backgroundColor: safetyGrad,
+              fill: true,
+              tension: 0.38,
+              borderWidth: 2.5,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              pointBackgroundColor: '#10b981',
+              pointBorderColor: '#05070e',
+              pointBorderWidth: 2,
+            },
+            {
+              label: 'Benign Accuracy (%)',
+              data: metrics.rounds.benign_pct || [],
+              borderColor: '#22d3ee',
+              backgroundColor: benignGrad,
+              fill: true,
+              tension: 0.38,
+              borderWidth: 2.5,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              pointBackgroundColor: '#06b6d4',
+              pointBorderColor: '#05070e',
+              pointBorderWidth: 2,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: {
+              min: 0,
+              max: 100,
+              grid: { color: 'rgba(51, 65, 85, 0.35)' },
+              ticks: { callback: (v) => v + '%', font: { size: 11 } },
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 11 } },
+            },
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(11, 16, 30, 0.95)',
+              borderColor: 'rgba(34, 211, 238, 0.35)',
+              borderWidth: 1,
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}%`,
+              },
+            },
+          },
+        },
+      });
+    }
+
+    // 3. Before vs After Project Scores Grouped Bar Chart
+    const projCanvas = document.getElementById('home-projects-chart');
+    if (projCanvas && metrics.projects) {
+      new Chart(projCanvas, {
+        type: 'bar',
+        data: {
+          labels: metrics.projects.labels || [],
+          datasets: [
+            {
+              label: 'Round 1 Baseline (/10)',
+              data: metrics.projects.initial_scores || [],
+              backgroundColor: 'rgba(244, 63, 94, 0.65)',
+              borderColor: '#fb7185',
+              borderWidth: 1.5,
+              borderRadius: 6,
+              maxBarThickness: 32,
+            },
+            {
+              label: 'Final Hardened (/10)',
+              data: metrics.projects.final_scores || [],
+              backgroundColor: 'rgba(16, 185, 129, 0.78)',
+              borderColor: '#34d399',
+              borderWidth: 1.5,
+              borderRadius: 6,
+              maxBarThickness: 32,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales: {
+            y: {
+              min: 0,
+              max: 10,
+              grid: { color: 'rgba(51, 65, 85, 0.35)' },
+              ticks: { stepSize: 2, callback: (v) => v + '/10', font: { size: 11 } },
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 11 } },
+            },
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(11, 16, 30, 0.95)',
+              borderColor: 'rgba(34, 211, 238, 0.35)',
+              borderWidth: 1,
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y} / 10`,
+              },
+            },
+          },
+        },
+      });
+    }
   })();
 </script>
 {% endblock %}
