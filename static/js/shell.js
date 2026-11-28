@@ -110,6 +110,7 @@
     if (errBox) errBox.classList.add('hidden');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
     const titleInput = safeEl('proj-title');
     if (titleInput) titleInput.focus();
   }
@@ -126,6 +127,7 @@
     }
     modal.classList.add('hidden');
     modal.classList.remove('flex');
+    document.body.classList.remove('overflow-hidden');
   }
 
   function initNewProjectModal() {

@@ -126,6 +126,13 @@ select.form-input option {
   color: #f8fafc;
 }
 
+/* Guaranteed viewport-centered modal overlay */
+.ps-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+}
+
 /* Print Rules */
 @media print {
   .ps-no-print,

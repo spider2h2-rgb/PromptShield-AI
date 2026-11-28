@@ -206,8 +206,8 @@
     z-index: 10;
 }
 
-/* Foreground content should stay above background */
-body > *:not(.cyber-bg-container) {
+/* Foreground content stays above background without overriding fixed modals/overlays */
+body > *:not(.cyber-bg-container):not(.fixed):not(.ps-modal) {
     position: relative;
     z-index: 5;
 }
