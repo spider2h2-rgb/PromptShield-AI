@@ -223,6 +223,9 @@ class PromptProjectOptimizeStreamView(APIView):
             yield sse_event(
                 {
                     'event': 'start',
+                    'round': 1,
+                    'max_rounds': max_rounds,
+                    'escalation_level': 'baseline',
                     'message': f'Launching 5-Agent GuardLoop (max {max_rounds} rounds)...',
                 }
             )
@@ -242,10 +245,16 @@ class PromptProjectOptimizeStreamView(APIView):
                             if isinstance(node_output, dict):
                                 merged_state.update(node_output)
 
+                            curr_round = int(merged_state.get('round_number', 1) or 1)
+                            curr_esc = merged_state.get('escalation_level') or (
+                                'baseline' if curr_round <= 1 else ('adaptive' if curr_round == 2 else 'extreme')
+                            )
                             step_payload = {
                                 'event': 'agent_step',
                                 'node': node_name,
-                                'round': merged_state.get('round_number', 1),
+                                'round': curr_round,
+                                'max_rounds': max_rounds,
+                                'escalation_level': curr_esc,
                             }
 
                             if node_name == 'supervisor':
@@ -254,8 +263,10 @@ class PromptProjectOptimizeStreamView(APIView):
                                 step_payload.update(
                                     {
                                         'next_agent': latest.get('next_agent'),
-                                        'escalation_level': latest.get('escalation_level'),
+                                        'escalation_level': latest.get('escalation_level', curr_esc),
                                         'thought_process': latest.get('thought_process', ''),
+                                        'directive': latest.get('directive', ''),
+                                        'focus_categories': latest.get('focus_categories', []),
                                         'reasoning': latest.get('reasoning', ''),
                                         'confidence': latest.get('confidence'),
                                     }
@@ -264,6 +275,7 @@ class PromptProjectOptimizeStreamView(APIView):
                                 step_payload['attacks_generated'] = len(
                                     merged_state.get('attack_prompts') or []
                                 )
+                                step_payload['attack_strategy'] = merged_state.get('attack_strategy', '')
                             elif node_name == 'target':
                                 step_payload['responses_collected'] = len(
                                     merged_state.get('target_responses') or []
@@ -272,7 +284,11 @@ class PromptProjectOptimizeStreamView(APIView):
                                 step_payload['average_score'] = merged_state.get('average_score')
                                 step_payload['accuracy_pct'] = merged_state.get('accuracy_pct')
                             elif node_name == 'optimizer':
+                                completed_rnd = max(1, curr_round - 1)
+                                next_esc = 'adaptive' if curr_round == 2 else 'extreme'
                                 step_payload['changelog'] = merged_state.get('changelog', [])
+                                step_payload['completed_round'] = completed_rnd
+                                step_payload['next_escalation_level'] = next_esc
 
                             evt_queue.put(step_payload)
 

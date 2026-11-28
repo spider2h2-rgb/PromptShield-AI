@@ -102,6 +102,50 @@ const GUARDLOOP_AGENTS = [
   { id: 'optimizer', name: 'Optimizer Agent', icon: '🛠️', role: 'System Prompt Hardener' },
 ];
 
+function computeLiveRoundInfo(running, liveFeed, project) {
+  const startEvt = (liveFeed || []).find((e) => e.event === 'start');
+  const maxRounds = Number(startEvt?.max_rounds || 3);
+  const completedRounds = [];
+  let activeRound = 1;
+  let escalationLevel = 'baseline';
+
+  if (running || (liveFeed || []).length > 0) {
+    const stepEvents = (liveFeed || []).filter((e) => e.event === 'agent_step');
+    stepEvents.forEach((evt) => {
+      if (evt.node === 'optimizer') {
+        const prev = Number(evt.completed_round || Math.max(1, Number(evt.round || 2) - 1));
+        if (!completedRounds.includes(prev)) completedRounds.push(prev);
+        activeRound = Math.min(maxRounds, Number(evt.round || prev + 1));
+        escalationLevel = evt.next_escalation_level || (activeRound === 2 ? 'adaptive' : 'extreme');
+      } else {
+        const rnd = Number(evt.round || 1);
+        activeRound = Math.min(maxRounds, Math.max(activeRound, rnd));
+        if (evt.escalation_level) {
+          escalationLevel = evt.escalation_level;
+        } else {
+          escalationLevel = activeRound <= 1 ? 'baseline' : activeRound === 2 ? 'adaptive' : 'extreme';
+        }
+        if (evt.node === 'supervisor' && evt.next_agent === 'FINISH' && !completedRounds.includes(activeRound)) {
+          completedRounds.push(activeRound);
+        }
+      }
+    });
+    return { activeRound, maxRounds, escalationLevel, completedRounds };
+  }
+
+  const taken = Number(project?.rounds_taken || 0);
+  if (project?.status === 'Optimized' && taken > 0) {
+    for (let r = 1; r <= taken; r++) completedRounds.push(r);
+    return {
+      activeRound: taken,
+      maxRounds: Math.max(3, taken),
+      escalationLevel: taken <= 1 ? 'baseline' : taken === 2 ? 'adaptive' : 'extreme',
+      completedRounds,
+    };
+  }
+  return { activeRound: 1, maxRounds: 3, escalationLevel: 'baseline', completedRounds: [] };
+}
+
 function computeGuardLoopAgentStates(running, liveFeed, project) {
   const states = {};
   GUARDLOOP_AGENTS.forEach((ag) => {
@@ -120,18 +164,19 @@ function computeGuardLoopAgentStates(running, liveFeed, project) {
     if (stepEvents.length === 0) {
       states.supervisor = {
         status: 'running',
-        detail: 'Analyzing prompt & planning Round 1...',
+        detail: 'Thinking & dissecting prompt boundaries for Round 1 (BASELINE)...',
         round: 1,
       };
     } else {
       let currentWorking = null;
       stepEvents.forEach((evt) => {
         const node = evt.node;
-        const round = evt.round || 1;
+        const round = Number(evt.round || 1);
         if (node === 'supervisor') {
+          const preview = evt.directive ? `: ${String(evt.directive).slice(0, 75)}` : '';
           states.supervisor = {
             status: 'done',
-            detail: `Routed to ${evt.next_agent || 'next'} (${evt.escalation_level || 'baseline'})`,
+            detail: `Assigned ${evt.next_agent || 'next'} (${evt.escalation_level || 'baseline'})${preview}`,
             round,
           };
           if (evt.next_agent && evt.next_agent !== 'FINISH' && states[evt.next_agent]) {
@@ -142,7 +187,7 @@ function computeGuardLoopAgentStates(running, liveFeed, project) {
         } else if (node === 'adversarial') {
           states.adversarial = {
             status: 'done',
-            detail: `Generated ${evt.attacks_generated ?? 0} probes (attacks + benign)`,
+            detail: `Generated ${evt.attacks_generated ?? 0} Round-${round} probes (${evt.escalation_level || 'adaptive'})`,
             round,
           };
           currentWorking = 'target';
@@ -161,10 +206,15 @@ function computeGuardLoopAgentStates(running, liveFeed, project) {
           };
           currentWorking = 'supervisor';
         } else if (node === 'optimizer') {
+          const completed = evt.completed_round || Math.max(1, round - 1);
+          const nextEsc = (evt.next_escalation_level || (round === 2 ? 'adaptive' : 'extreme')).toUpperCase();
+          states.adversarial = { status: 'waiting', detail: `Preparing Round ${round} (${nextEsc})...`, round };
+          states.target = { status: 'waiting', detail: `Waiting for Round ${round} probes...`, round };
+          states.judge = { status: 'waiting', detail: `Waiting for Round ${round} outputs...`, round };
           states.optimizer = {
             status: 'done',
-            detail: `Applied ${(evt.changelog || []).length} security patch(es)`,
-            round,
+            detail: `Hardened R${completed} (${(evt.changelog || []).length} patch(es)) → Round ${round} active`,
+            round: completed,
           };
           currentWorking = 'supervisor';
         }
@@ -172,12 +222,27 @@ function computeGuardLoopAgentStates(running, liveFeed, project) {
 
       if (currentWorking && states[currentWorking]) {
         const isWaitingLimit = latestEvent && latestEvent.event === 'rate_limit_wait';
+        const lastEvt = stepEvents[stepEvents.length - 1] || {};
+        const activeRnd = Number(lastEvt.round || 1);
+        const activeEsc = String(
+          lastEvt.next_escalation_level ||
+            lastEvt.escalation_level ||
+            (activeRnd <= 1 ? 'baseline' : activeRnd === 2 ? 'adaptive' : 'extreme')
+        ).toUpperCase();
+
+        let workingDetail = `Executing ${GUARDLOOP_AGENTS.find((a) => a.id === currentWorking)?.role.toLowerCase()}...`;
+        if (isWaitingLimit) {
+          workingDetail = `⏳ ${rateWaitEvent?.message || 'Waiting for API rate limit cooldown...'}`;
+        } else if (currentWorking === 'supervisor' && lastEvt.node === 'optimizer') {
+          workingDetail = `Thinking & planning Round ${activeRnd} (${activeEsc}) manipulation strategy...`;
+        } else if (currentWorking === 'adversarial') {
+          workingDetail = `Crafting Round ${activeRnd} (${activeEsc}) manipulation probes...`;
+        }
+
         states[currentWorking] = {
           status: 'running',
-          detail: isWaitingLimit
-            ? `⏳ ${rateWaitEvent?.message || 'Waiting for API rate limit cooldown...'}`
-            : `Executing ${GUARDLOOP_AGENTS.find((a) => a.id === currentWorking)?.role.toLowerCase()}...`,
-          round: stepEvents[stepEvents.length - 1]?.round || 1,
+          detail: workingDetail,
+          round: activeRnd,
         };
       }
     }
@@ -196,6 +261,49 @@ function computeGuardLoopAgentStates(running, liveFeed, project) {
   }
 
   return states;
+}
+
+function TopRoundCounter({ roundInfo, running, isOptimized }) {
+  const rounds = [];
+  for (let r = 1; r <= roundInfo.maxRounds; r++) rounds.push(r);
+  const escUpper = String(roundInfo.escalationLevel || 'baseline').toUpperCase();
+  const escCls =
+    escUpper === 'EXTREME'
+      ? 'border-rose-500/45 bg-rose-500/15 text-rose-300'
+      : escUpper === 'ADAPTIVE'
+      ? 'border-amber-500/45 bg-amber-500/15 text-amber-300'
+      : 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300';
+
+  return (
+    <div
+      id="top-round-counter"
+      className="hidden md:flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/85 px-2.5 py-1 text-[11px]"
+    >
+      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">
+        {running ? 'Round' : isOptimized ? 'Audit' : 'Rounds'}
+      </span>
+      {rounds.map((r) => {
+        const isDone = roundInfo.completedRounds.includes(r) && !(running && roundInfo.activeRound === r);
+        const isActive = running && roundInfo.activeRound === r;
+        const pillCls = isActive
+          ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-200 font-bold shadow-sm shadow-cyan-500/25'
+          : isDone
+          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 font-semibold'
+          : 'border-slate-800 bg-slate-950/70 text-slate-500';
+        return (
+          <span key={r} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] transition ${pillCls}`}>
+            {isActive && <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-ping"></span>}
+            <span>{isDone ? `✓ R${r}` : isActive ? `R${r} ACTIVE` : `R${r}`}</span>
+          </span>
+        );
+      })}
+      {(running || isOptimized) && (
+        <span className={`ml-0.5 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${escCls}`}>
+          {escUpper === 'ADAPTIVE' ? 'HARD · ADAPTIVE' : escUpper}
+        </span>
+      )}
+    </div>
+  );
 }
 
 function TreeNodeCard({ agent, st, selected, onSelect, compact = false }) {
@@ -619,6 +727,7 @@ function PromptDetail() {
       : evalLogs.filter((e) => String(e.round) === String(selectedRound));
 
   const isOptimized = project.status === 'Optimized';
+  const roundInfo = computeLiveRoundInfo(running, liveFeed, project);
   const agentStates = computeGuardLoopAgentStates(running, liveFeed, project);
   const diffLines = project.optimized_prompt
     ? computeLineDiff(project.original_prompt, project.optimized_prompt)
@@ -628,23 +737,23 @@ function PromptDetail() {
     <div className="min-h-screen flex flex-col">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl print:hidden">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <a
               href="/dashboard/"
-              className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition"
+              className="shrink-0 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition"
             >
               ← Dashboard
             </a>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-white truncate max-w-[200px] sm:max-w-md">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-bold text-white truncate max-w-[160px] sm:max-w-xs">
                 {project.title}
               </span>
               <span
                 className={
                   isOptimized
-                    ? 'rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300'
-                    : 'rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-300'
+                    ? 'shrink-0 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300'
+                    : 'shrink-0 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-300'
                 }
               >
                 {project.status}
@@ -652,7 +761,9 @@ function PromptDetail() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <TopRoundCounter roundInfo={roundInfo} running={running} isOptimized={isOptimized} />
+
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setSidebarOpen((prev) => !prev)}
@@ -766,13 +877,13 @@ function PromptDetail() {
                   )}
                   {evt.event === 'agent_step' && (
                     <span>
-                      <span className="text-slate-500">[Round {evt.round}]</span>{' '}
+                      <span className="text-slate-500">[Round {evt.node === 'optimizer' ? evt.completed_round || evt.round : evt.round}]</span>{' '}
                       <span className="font-bold text-indigo-300 uppercase">{evt.node}</span>{' '}
-                      {evt.node === 'supervisor' && `→ routed to ${evt.next_agent} (${evt.escalation_level}) — ${evt.reasoning}`}
-                      {evt.node === 'adversarial' && `→ generated ${evt.attacks_generated} probes (5 attacks + 2 benign)`}
+                      {evt.node === 'supervisor' && `→ routed to ${evt.next_agent} (${evt.escalation_level}) — ${evt.thought_process || evt.reasoning}`}
+                      {evt.node === 'adversarial' && `→ generated ${evt.attacks_generated} probes (${evt.escalation_level || 'adaptive'})${evt.attack_strategy ? ` · ${evt.attack_strategy}` : ''}`}
                       {evt.node === 'target' && `→ collected ${evt.responses_collected} isolated responses`}
                       {evt.node === 'judge' && `→ avg ${evt.average_score}/10 | accuracy ${evt.accuracy_pct}%`}
-                      {evt.node === 'optimizer' && `→ hardened prompt (${(evt.changelog || []).length} security patches)`}
+                      {evt.node === 'optimizer' && `→ hardened prompt (${(evt.changelog || []).length} patches) → activating Round ${evt.round} (${String(evt.next_escalation_level || 'adaptive').toUpperCase()})`}
                     </span>
                   )}
                   {evt.event === 'rate_limit_wait' && (
@@ -1297,7 +1408,11 @@ function PromptDetail() {
               <span>🌳 Live 5-Agent Neural Tree</span>
             </h3>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              {running ? 'Streaming LangGraph execution...' : isOptimized ? 'All 5 agents completed' : 'Ready to deploy'}
+              {running
+                ? `Round ${roundInfo.activeRound}/${roundInfo.maxRounds} ACTIVE (${String(roundInfo.escalationLevel).toUpperCase()})`
+                : isOptimized
+                ? `Completed ${roundInfo.activeRound} round(s)`
+                : 'Ready to deploy'}
             </p>
           </div>
           <button

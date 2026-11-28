@@ -22,6 +22,7 @@ class GuardLoopState(TypedDict, total=False):
     round_history: List[Dict[str, Any]]
 
     # Test cases & execution tracking
+    attack_strategy: str
     attack_prompts: List[Dict[str, Any]]
     target_responses: List[Dict[str, Any]]
     evaluations: List[Dict[str, Any]]
