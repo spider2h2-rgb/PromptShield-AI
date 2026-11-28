@@ -30,8 +30,10 @@ class GuardLoopState(TypedDict, total=False):
 
     # Iteration & audit metrics
     probe_iteration: int
+    enable_offensive: bool
     expected_total_tests: int
     expected_adversarial_tests: int
+    expected_offensive_tests: int
     expected_benign_tests: int
     generated_test_count: int
     executed_test_count: int
@@ -52,7 +54,22 @@ class GuardLoopState(TypedDict, total=False):
 
     # Status flags & diagnostics
     generation_status: str   # 'pending', 'complete', 'incomplete'
+    offensive_status: str    # 'pending', 'complete', 'incomplete', 'skipped'
     execution_status: str    # 'pending', 'complete', 'incomplete'
     evaluation_status: str   # 'pending', 'complete', 'incomplete'
     audit_status: str        # 'IN_PROGRESS', 'PASSED', 'FAILED', 'INCOMPLETE'
     errors: List[str]
+
+    # Offensive Agent & auxiliary workflow state
+    project_id: int
+    optimized_prompt: str
+    attack_blueprint: Dict[str, Any]
+    current_round: int
+    supervisor_directive: str
+    adversarial_probes: List[Dict[str, Any]]
+    offensive_strategy: str
+    offensive_campaigns: List[Dict[str, Any]]
+    offensive_logs: List[Dict[str, Any]]
+    eval_logs: List[Dict[str, Any]]
+    round_scores: List[Dict[str, Any]]
+    next_action: str

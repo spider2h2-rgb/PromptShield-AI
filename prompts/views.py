@@ -161,7 +161,7 @@ class PromptProjectOptimizeView(APIView):
             graph = build_guardloop_graph()
             final_state = graph.invoke(
                 create_initial_state(project.original_prompt, max_rounds=max_rounds),
-                config={'recursion_limit': 50},
+                config={'recursion_limit': 80},
             )
         except Exception as exc:
             return Response(
@@ -238,7 +238,7 @@ class PromptProjectOptimizeStreamView(APIView):
                     graph = build_guardloop_graph()
                     for update in graph.stream(
                         merged_state,
-                        config={'recursion_limit': 50},
+                        config={'recursion_limit': 80},
                         stream_mode='updates',
                     ):
                         for node_name, node_output in update.items():
@@ -276,6 +276,11 @@ class PromptProjectOptimizeStreamView(APIView):
                                     merged_state.get('attack_prompts') or []
                                 )
                                 step_payload['attack_strategy'] = merged_state.get('attack_strategy', '')
+                            elif node_name == 'offensive':
+                                campaigns = merged_state.get('offensive_campaigns') or []
+                                step_payload['campaigns_generated'] = len(campaigns)
+                                step_payload['offensive_strategy'] = merged_state.get('offensive_strategy', '')
+                                step_payload['vectors'] = [c.get('vector') for c in campaigns if isinstance(c, dict)]
                             elif node_name == 'target':
                                 step_payload['responses_collected'] = len(
                                     merged_state.get('target_responses') or []

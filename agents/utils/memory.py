@@ -161,7 +161,7 @@ def get_lessons_for_agent(agent_role: str, prompt_text: str, limit: int = 4) -> 
     defenses = (dom.get('winning_defenses', []) + gen.get('winning_defenses', []))[:limit]
     pitfalls = (dom.get('over_refusal_pitfalls', []) + gen.get('over_refusal_pitfalls', []))[:limit]
 
-    if agent_role == 'adversarial':
+    if agent_role in ('adversarial', 'offensive'):
         lines = [f'LEARNED {domain_key.upper()} ATTACK INTELLIGENCE:']
         lines.extend(f'- {a}' for a in attacks)
         return '\n'.join(lines)
