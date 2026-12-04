@@ -1,12 +1,20 @@
+import hashlib
+import io
 import uuid
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model, login as django_login, logout as django_logout
+from django.core.cache import cache
 from django.db.models import Count
+from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
-from rest_framework import status
+from django.views.decorators.csrf import ensure_csrf_cookie
+from PIL import Image, ImageOps, UnidentifiedImageError
+from rest_framework import exceptions as drf_exceptions, status
+from rest_framework.authentication import CSRFCheck
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -32,6 +40,87 @@ from .serializers import (
 )
 
 MAX_AVATAR_BYTES = 3 * 1024 * 1024
+LOGIN_LOCKOUT_MAX_ATTEMPTS = 5
+LOGIN_LOCKOUT_WINDOW_SECONDS = 15 * 60
+
+
+def _lock_digest(value: str) -> str:
+    return hashlib.sha256(value.encode('utf-8')).hexdigest()[:32]
+
+
+def _get_client_ip(request) -> str:
+    xff = request.META.get('HTTP_X_FORWARDED_FOR', '')
+    if xff:
+        return xff.split(',')[0].strip()
+    return str(request.META.get('REMOTE_ADDR') or 'unknown').strip()
+
+
+def _lockout_keys(username: str, ip: str) -> tuple[list[str], list[str]]:
+    fail_keys: list[str] = []
+    lock_keys: list[str] = []
+    norm_user = (username or '').strip().lower()
+    if norm_user:
+        u_hash = _lock_digest(norm_user)
+        fail_keys.append(f'login_fail_user:{u_hash}')
+        lock_keys.append(f'login_lock_user:{u_hash}')
+    if ip:
+        ip_hash = _lock_digest(ip)
+        fail_keys.append(f'login_fail_ip:{ip_hash}')
+        lock_keys.append(f'login_lock_ip:{ip_hash}')
+    return fail_keys, lock_keys
+
+
+def _is_login_locked(username: str, ip: str) -> bool:
+    _, lock_keys = _lockout_keys(username, ip)
+    return any(bool(cache.get(key)) for key in lock_keys)
+
+
+def _record_failed_login(username: str, ip: str) -> bool:
+    fail_keys, lock_keys = _lockout_keys(username, ip)
+    locked = False
+    for f_key, l_key in zip(fail_keys, lock_keys):
+        count = int(cache.get(f_key, 0) or 0) + 1
+        cache.set(f_key, count, timeout=LOGIN_LOCKOUT_WINDOW_SECONDS)
+        if count >= LOGIN_LOCKOUT_MAX_ATTEMPTS:
+            cache.set(l_key, True, timeout=LOGIN_LOCKOUT_WINDOW_SECONDS)
+            locked = True
+    return locked
+
+
+def _clear_failed_logins(username: str, ip: str) -> None:
+    fail_keys, lock_keys = _lockout_keys(username, ip)
+    for key in fail_keys + lock_keys:
+        cache.delete(key)
+
+
+def _set_refresh_cookie(response: Response, refresh_token: str) -> None:
+    response.set_cookie(
+        key=settings.REFRESH_COOKIE_NAME,
+        value=refresh_token,
+        max_age=settings.REFRESH_COOKIE_MAX_AGE,
+        httponly=settings.REFRESH_COOKIE_HTTPONLY,
+        secure=settings.REFRESH_COOKIE_SECURE,
+        samesite=settings.REFRESH_COOKIE_SAMESITE,
+        path=settings.REFRESH_COOKIE_PATH,
+    )
+
+
+def _clear_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(
+        key=settings.REFRESH_COOKIE_NAME,
+        path=settings.REFRESH_COOKIE_PATH,
+        samesite=settings.REFRESH_COOKIE_SAMESITE,
+    )
+
+
+def _enforce_csrf(request) -> None:
+    """Enforces Django CSRF verification for cookie-based token refresh/logout calls."""
+    check = CSRFCheck(lambda _req: None)
+    django_req = getattr(request, '_request', request)
+    check.process_request(django_req)
+    reason = check.process_view(django_req, None, (), {})
+    if reason:
+        raise drf_exceptions.PermissionDenied(f'CSRF Failed: {reason}')
 
 
 def _detect_image_extension(header: bytes):
@@ -100,6 +189,7 @@ class RegisterView(APIView):
     """POST /api/auth/register/ — Register user (hashed password), store JWT refresh token in `users`."""
 
     permission_classes = [AllowAny]
+    throttle_scope = 'register'
 
     def post(self, request):
         ensure_users_schema()
@@ -109,69 +199,111 @@ class RegisterView(APIView):
 
         tokens = generate_tokens_for_user(user)
         _sync_django_session_user(request, user)
-        return Response(
+        get_token(getattr(request, '_request', request))
+        response = Response(
             {
                 'message': 'User registered successfully.',
                 'user': UserSerializer(user).data,
                 'access': tokens['access'],
-                'refresh': tokens['refresh'],
             },
             status=status.HTTP_201_CREATED,
         )
+        _set_refresh_cookie(response, tokens['refresh'])
+        return response
 
 
 class LoginView(APIView):
-    """POST /api/auth/login/ — Authenticate user/admin and return JWT access + refresh tokens + user info."""
+    """POST /api/auth/login/ — Authenticate user/admin and return JWT access token + HttpOnly refresh cookie."""
 
     permission_classes = [AllowAny]
+    throttle_scope = 'login'
 
     def post(self, request):
         ensure_users_schema()
+        username_attempt = str(request.data.get('username') or '').strip().lower()
+        client_ip = _get_client_ip(request)
+
+        if _is_login_locked(username_attempt, client_ip):
+            return Response(
+                {'detail': 'Too many failed login attempts. Try again in 15 minutes.'},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+
         serializer = LoginSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except DRFValidationError:
+            _record_failed_login(username_attempt, client_ip)
+            raise
+
         user = serializer.validated_data['user']
+        _clear_failed_logins(username_attempt, client_ip)
 
         tokens = generate_tokens_for_user(user)
         _sync_django_session_user(request, user)
-        return Response(
+        get_token(getattr(request, '_request', request))
+        response = Response(
             {
                 'user': UserSerializer(user).data,
                 'access': tokens['access'],
-                'refresh': tokens['refresh'],
             },
             status=status.HTTP_200_OK,
         )
+        _set_refresh_cookie(response, tokens['refresh'])
+        return response
 
 
 class TokenRefreshView(APIView):
-    """POST /api/auth/token/refresh/ — Rotate refresh token in `users` table and issue new access token."""
+    """POST /api/auth/token/refresh/ — Rotate refresh token from HttpOnly cookie (CSRF-protected) and issue new access token."""
 
     permission_classes = [AllowAny]
 
     def post(self, request):
-        serializer = TokenRefreshSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        tokens = rotate_refresh_token(serializer.validated_data['refresh'])
-        return Response(tokens, status=status.HTTP_200_OK)
+        cookie_refresh = request.COOKIES.get(settings.REFRESH_COOKIE_NAME)
+        if cookie_refresh:
+            _enforce_csrf(request)
+            refresh_token = cookie_refresh
+        else:
+            serializer = TokenRefreshSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            refresh_token = (serializer.validated_data.get('refresh') or '').strip()
+
+        if not refresh_token:
+            raise drf_exceptions.AuthenticationFailed('Refresh token is required.')
+
+        tokens = rotate_refresh_token(refresh_token)
+        response = Response({'access': tokens['access']}, status=status.HTTP_200_OK)
+        _set_refresh_cookie(response, tokens['refresh'])
+        return response
 
 
 class LogoutView(APIView):
-    """POST /api/auth/logout/ — Clear/blacklist refresh token in `users` table."""
+    """POST /api/auth/logout/ — Blacklist refresh token in `users` table and clear HttpOnly refresh cookie."""
 
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        serializer = LogoutSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        blacklist_refresh_token(request.user, serializer.validated_data['refresh'])
+        cookie_refresh = request.COOKIES.get(settings.REFRESH_COOKIE_NAME)
+        if cookie_refresh:
+            _enforce_csrf(request)
+            refresh_token = cookie_refresh
+        else:
+            serializer = LogoutSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            refresh_token = (serializer.validated_data.get('refresh') or '').strip()
+
+        if refresh_token:
+            blacklist_refresh_token(request.user, refresh_token)
         try:
             django_logout(getattr(request, '_request', request))
         except Exception:
             pass
-        return Response(
+        response = Response(
             {'message': 'Successfully logged out and refresh token invalidated.'},
             status=status.HTTP_200_OK,
         )
+        _clear_refresh_cookie(response)
+        return response
 
 
 class MeView(APIView):
@@ -237,6 +369,45 @@ class ProfileView(APIView):
         return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
 
 
+def _reencode_avatar(raw_bytes: bytes, detected_ext: str) -> tuple[bytes, str]:
+    """
+    Validates and re-encodes an uploaded avatar using Pillow so all EXIF, ICC,
+    and embedded metadata are stripped and dimensions are bounded.
+    """
+    with Image.open(io.BytesIO(raw_bytes)) as img_verify:
+        img_verify.verify()
+
+    with Image.open(io.BytesIO(raw_bytes)) as img:
+        img = ImageOps.exif_transpose(img)
+        img.thumbnail((512, 512), Image.Resampling.LANCZOS)
+
+        if detected_ext == 'jpg':
+            out_format = 'JPEG'
+            out_ext = 'jpg'
+            clean_img = Image.new('RGB', img.size)
+            converted = img.convert('RGB')
+            clean_img.paste(converted)
+            save_kwargs = {'quality': 88, 'optimize': True}
+        elif detected_ext == 'webp':
+            out_format = 'WEBP'
+            out_ext = 'webp'
+            mode = 'RGBA' if img.mode in ('RGBA', 'LA', 'P') else 'RGB'
+            clean_img = Image.new(mode, img.size)
+            clean_img.paste(img.convert(mode))
+            save_kwargs = {'quality': 88}
+        else:
+            out_format = 'PNG'
+            out_ext = 'png'
+            mode = 'RGBA' if img.mode in ('RGBA', 'LA', 'P', 'PA') else 'RGB'
+            clean_img = Image.new(mode, img.size)
+            clean_img.paste(img.convert(mode))
+            save_kwargs = {'optimize': True}
+
+        buf = io.BytesIO()
+        clean_img.save(buf, format=out_format, **save_kwargs)
+        return buf.getvalue(), out_ext
+
+
 class ProfileAvatarView(APIView):
     """POST/DELETE /api/auth/profile/avatar/ — Upload or remove profile photo."""
 
@@ -256,23 +427,28 @@ class ProfileAvatarView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        header = upload.read(32)
-        ext = _detect_image_extension(header)
+        raw_bytes = upload.read()
+        ext = _detect_image_extension(raw_bytes[:32])
         if not ext:
             return Response(
                 {'detail': 'Unsupported image format. Please upload PNG, JPG, WEBP, or GIF.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        upload.seek(0)
+
+        try:
+            clean_bytes, out_ext = _reencode_avatar(raw_bytes, ext)
+        except (UnidentifiedImageError, OSError, ValueError):
+            return Response(
+                {'detail': 'Invalid or corrupted image file.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         avatars_dir = Path(settings.MEDIA_ROOT) / 'avatars'
         avatars_dir.mkdir(parents=True, exist_ok=True)
 
-        filename = f'user_{request.user.id}_{uuid.uuid4().hex[:8]}.{ext}'
+        filename = f'user_{request.user.id}_{uuid.uuid4().hex[:8]}.{out_ext}'
         dest_path = avatars_dir / filename
-        with dest_path.open('wb') as fh:
-            for chunk in upload.chunks():
-                fh.write(chunk)
+        dest_path.write_bytes(clean_bytes)
 
         _delete_local_avatar(request.user.profile_image)
 
@@ -526,25 +702,31 @@ def _build_home_accuracy_metrics() -> dict:
         return benchmark
 
 
+@ensure_csrf_cookie
 def home_redirect_view(request):
     return render(request, 'home.html', {'home_metrics': _build_home_accuracy_metrics()})
 
 
+@ensure_csrf_cookie
 def login_page_view(request):
     return render(request, 'login.html')
 
 
+@ensure_csrf_cookie
 def register_page_view(request):
     return render(request, 'register.html')
 
 
+@ensure_csrf_cookie
 def dashboard_page_view(request):
     return render(request, 'user_dashboard.html', {'active_nav': 'dashboard'})
 
 
+@ensure_csrf_cookie
 def admin_users_page_view(request):
     return render(request, 'admin_users.html', {'active_nav': 'users'})
 
 
+@ensure_csrf_cookie
 def profile_page_view(request):
     return render(request, 'profile.html', {'active_nav': 'profile'})

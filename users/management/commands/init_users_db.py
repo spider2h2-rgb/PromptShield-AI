@@ -1,7 +1,31 @@
+import os
+import secrets
+import string
+
 from django.core.management.base import BaseCommand
 from django.db import connection
 
 from users.models import PlatformUser, ensure_users_schema
+
+_PW_UPPER = string.ascii_uppercase
+_PW_LOWER = string.ascii_lowercase
+_PW_DIGITS = string.digits
+_PW_SYMBOLS = '!@#$%^&*()-_=+'
+_PW_ALL = _PW_UPPER + _PW_LOWER + _PW_DIGITS + _PW_SYMBOLS
+
+
+def _generate_random_password(length: int = 16) -> str:
+    """Generates a cryptographically random password containing mixed character classes."""
+    required = [
+        secrets.choice(_PW_UPPER),
+        secrets.choice(_PW_LOWER),
+        secrets.choice(_PW_DIGITS),
+        secrets.choice(_PW_SYMBOLS),
+    ]
+    remaining = [secrets.choice(_PW_ALL) for _ in range(max(0, length - len(required)))]
+    chars = required + remaining
+    secrets.SystemRandom().shuffle(chars)
+    return ''.join(chars)
 
 CREATE_USERS_TABLE_MYSQL = """
 CREATE TABLE IF NOT EXISTS users (
@@ -70,19 +94,49 @@ class Command(BaseCommand):
         ensure_users_schema()
         self.stdout.write(self.style.SUCCESS(f'[OK] `users` table verified/created ({vendor}).'))
 
-        # Seed default Admin account (hashed password) if not already present
-        admin_user = PlatformUser.objects.filter(username='admin').first()
-        if not admin_user:
+        # Seed default Admin account (hashed password) if no admin exists yet
+        admin_username = os.getenv('ADMIN_USERNAME', 'admin').strip() or 'admin'
+        admin_email = os.getenv('ADMIN_EMAIL', 'admin@promptshield.ai').strip() or 'admin@promptshield.ai'
+        env_password = os.getenv('ADMIN_PASSWORD', '').strip()
+
+        existing_admin = (
+            PlatformUser.objects.filter(role=PlatformUser.ROLE_ADMIN).first()
+            or PlatformUser.objects.filter(username=admin_username).first()
+        )
+        if not existing_admin:
+            generated_password = False
+            if env_password:
+                raw_password = env_password
+            else:
+                raw_password = _generate_random_password(16)
+                generated_password = True
+
             admin_user = PlatformUser(
-                username='admin',
-                email='admin@promptshield.ai',
-                role='admin',
+                username=admin_username,
+                email=admin_email,
+                role=PlatformUser.ROLE_ADMIN,
                 is_active=True,
             )
-            admin_user.set_password('Admin@123')
+            admin_user.set_password(raw_password)
             admin_user.save()
-            self.stdout.write(
-                self.style.SUCCESS('[OK] Default admin created -> username: admin | password: Admin@123')
-            )
+
+            if generated_password:
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f'[OK] Admin created -> username: {admin_username} | '
+                        f'one-time generated password: {raw_password}'
+                    )
+                )
+                self.stdout.write(
+                    self.style.WARNING(
+                        '[SECURITY] Please change this generated admin password immediately after first login.'
+                    )
+                )
+            else:
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f'[OK] Admin created -> username: {admin_username} (password loaded from ADMIN_PASSWORD).'
+                    )
+                )
         else:
             self.stdout.write(self.style.WARNING('[INFO] Default admin account already exists.'))

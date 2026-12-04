@@ -378,16 +378,17 @@
 
   async function syncAuthUI() {
     const api = window.PromptShieldAPI;
-    if (!api || !api.storage) return;
-
-    const hasToken = Boolean(api.storage.getAccess() || api.storage.getRefresh());
-    if (!hasToken) return;
+    if (!api) return;
 
     try {
+      const ok = api.storage.getAccess()
+        ? true
+        : (typeof api.restoreSession === 'function' ? await api.restoreSession() : false);
+      if (!ok) return;
       const me = await api.getMe();
       applyUserToShell(me);
     } catch (_err) {
-      // Token expired or invalid; leave current Django session state intact if any
+      // No active session or token expired; leave guest state intact
     }
   }
 

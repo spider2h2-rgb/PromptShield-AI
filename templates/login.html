@@ -23,7 +23,7 @@
           </svg>
         </div>
         <h1 class="font-display text-2xl font-bold tracking-tight text-white">Operator Workspace Access</h1>
-        <p class="mt-1 text-xs text-slate-400">5-Agent GuardLoop LLMOps &amp; Prompt Hardening</p>
+        <p class="mt-1 text-xs text-slate-400">6-Agent GuardLoop LLMOps &amp; Prompt Hardening</p>
       </div>
 
       <!-- Login Card -->
@@ -122,19 +122,16 @@
 
     async function enforceGuestOnly() {
       const api = window.PromptShieldAPI;
-      if (!api || !api.storage) return;
-      const hasToken = Boolean(api.storage.getAccess() || api.storage.getRefresh());
-      if (!hasToken) {
-        showLoginForm();
-        return;
-      }
-
+      if (!api) return;
       showGate();
       try {
-        const me = await api.getMe();
-        if (me && me.username) {
-          window.location.replace('/dashboard/');
-          return;
+        const ok = await api.restoreSession();
+        if (ok) {
+          const me = await api.getMe();
+          if (me && me.username) {
+            window.location.replace('/dashboard/');
+            return;
+          }
         }
       } catch (_err) {
         api.storage.clear();
@@ -142,10 +139,6 @@
       showLoginForm();
     }
 
-    // Immediately hide login form before paint if tokens exist
-    if (localStorage.getItem('ps_access_token') || localStorage.getItem('ps_refresh_token')) {
-      showGate();
-    }
     enforceGuestOnly();
     window.addEventListener('pageshow', enforceGuestOnly);
 

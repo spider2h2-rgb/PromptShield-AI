@@ -1,46 +1,60 @@
 /**
- * PromptShield AI — JWT API Client (Fetch-based with Axios-style interceptors)
+ * PromptShield AI — JWT API Client (In-Memory Access Token + HttpOnly Refresh Cookie)
  *
- * Features:
- * - Automatically attaches `Authorization: Bearer <access_token>` to requests
- * - Automatically refreshes expired access tokens via POST /api/auth/token/refresh/
- * - Handles refresh token rotation (saves new refresh token if returned)
- * - Queues concurrent 401 requests during an active refresh
- * - Redirects to /login/ if session cannot be refreshed
+ * Security model:
+ * - Access token & user object are held strictly in JavaScript memory (no localStorage).
+ * - Refresh token is stored in an HttpOnly, SameSite=Lax cookie managed by Django.
+ * - Page reloads restore the in-memory access token via CSRF-protected POST /api/auth/token/refresh/.
  */
 
-const TOKEN_KEYS = {
-  ACCESS: 'ps_access_token',
-  REFRESH: 'ps_refresh_token',
-  USER: 'ps_user',
-};
+const LEGACY_TOKEN_KEYS = ['ps_access_token', 'ps_refresh_token', 'ps_user'];
+try {
+  LEGACY_TOKEN_KEYS.forEach((k) => localStorage.removeItem(k));
+} catch (_err) {
+  // Ignore storage restrictions
+}
 
 const API_BASE = '/api/auth';
 
+let _accessToken = null;
+let _currentUser = null;
+let _restorePromise = null;
+
+function getCookie(name) {
+  if (typeof document === 'undefined' || !document.cookie) return '';
+  const prefix = `${name}=`;
+  const parts = document.cookie.split(';');
+  for (let i = 0; i < parts.length; i += 1) {
+    const cookie = parts[i].trim();
+    if (cookie.startsWith(prefix)) {
+      return decodeURIComponent(cookie.slice(prefix.length));
+    }
+  }
+  return '';
+}
+
+function getCsrfToken() {
+  return getCookie('csrftoken');
+}
+
 const authStorage = {
   getAccess() {
-    return localStorage.getItem(TOKEN_KEYS.ACCESS);
+    return _accessToken;
   },
   getRefresh() {
-    return localStorage.getItem(TOKEN_KEYS.REFRESH);
+    // Refresh token lives solely in an HttpOnly cookie inaccessible to JS
+    return null;
   },
   getUser() {
-    try {
-      const raw = localStorage.getItem(TOKEN_KEYS.USER);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
+    return _currentUser;
   },
-  setTokens({ access, refresh, user }) {
-    if (access) localStorage.setItem(TOKEN_KEYS.ACCESS, access);
-    if (refresh) localStorage.setItem(TOKEN_KEYS.REFRESH, refresh);
-    if (user) localStorage.setItem(TOKEN_KEYS.USER, JSON.stringify(user));
+  setTokens({ access, user }) {
+    if (access) _accessToken = access;
+    if (user) _currentUser = user;
   },
   clear() {
-    localStorage.removeItem(TOKEN_KEYS.ACCESS);
-    localStorage.removeItem(TOKEN_KEYS.REFRESH);
-    localStorage.removeItem(TOKEN_KEYS.USER);
+    _accessToken = null;
+    _currentUser = null;
   },
 };
 
@@ -56,50 +70,76 @@ function notifyWaiters(error, newAccessToken = null) {
 }
 
 async function refreshAccessToken() {
-  const refresh = authStorage.getRefresh();
-  if (!refresh) {
-    throw new Error('No refresh token available');
-  }
-
+  const csrfToken = getCsrfToken();
   const response = await fetch(`${API_BASE}/token/refresh/`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh }),
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {}),
+    },
+    body: JSON.stringify({}),
   });
 
   if (!response.ok) {
     authStorage.clear();
-    throw new Error('Refresh token expired or blacklisted');
+    throw new Error('Refresh token expired or invalid');
   }
 
   const data = await response.json();
-  authStorage.setTokens({
-    access: data.access,
-    refresh: data.refresh || refresh, // Handle rotated refresh token
-  });
+  authStorage.setTokens({ access: data.access });
   return data.access;
+}
+
+async function restoreSession() {
+  if (_accessToken) return true;
+  if (_restorePromise) return _restorePromise;
+
+  _restorePromise = (async () => {
+    try {
+      await refreshAccessToken();
+      return Boolean(_accessToken);
+    } catch (_err) {
+      authStorage.clear();
+      return false;
+    } finally {
+      _restorePromise = null;
+    }
+  })();
+
+  return _restorePromise;
 }
 
 /**
  * Core HTTP request helper with JWT request/response interception.
  */
 async function apiRequest(url, options = {}, { auth = true, _retry = false } = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const isSafeMethod = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const csrfToken = !isSafeMethod ? getCsrfToken() : '';
+
+  if (auth && !_accessToken && !_retry) {
+    await restoreSession();
+  }
+
   const headers = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {}),
     ...(options.headers || {}),
   };
 
-  if (auth) {
-    const access = authStorage.getAccess();
-    if (access) {
-      headers['Authorization'] = `Bearer ${access}`;
-    }
+  if (auth && _accessToken) {
+    headers['Authorization'] = `Bearer ${_accessToken}`;
   }
 
-  const response = await fetch(url, { ...options, headers });
+  const response = await fetch(url, {
+    ...options,
+    credentials: 'same-origin',
+    headers,
+  });
 
-  // Handle expired access token (401) by refreshing once
+  // Handle expired access token (401) by refreshing once via HttpOnly cookie
   if (response.status === 401 && auth && !_retry) {
     if (isRefreshing) {
       return new Promise((resolve, reject) => {
@@ -119,7 +159,8 @@ async function apiRequest(url, options = {}, { auth = true, _retry = false } = {
     } catch (refreshError) {
       notifyWaiters(refreshError, null);
       authStorage.clear();
-      if (!window.location.pathname.startsWith('/login')) {
+      const path = window.location.pathname;
+      if (!path.startsWith('/login') && !path.startsWith('/register') && path !== '/') {
         window.location.replace('/login/');
       }
       throw refreshError;
@@ -150,7 +191,6 @@ function extractErrorMessage(data) {
   if (data.detail) return data.detail;
   if (data.message) return data.message;
 
-  // Flatten DRF field validation errors
   const messages = [];
   for (const [field, value] of Object.entries(data)) {
     if (Array.isArray(value)) {
@@ -164,6 +204,8 @@ function extractErrorMessage(data) {
 
 const api = {
   storage: authStorage,
+  getCsrfToken,
+  restoreSession,
 
   async register({ username, email, password }) {
     const data = await apiRequest(
@@ -213,18 +255,15 @@ const api = {
   },
 
   async logout() {
-    const refresh = authStorage.getRefresh();
     try {
-      if (refresh && authStorage.getAccess()) {
-        await apiRequest(
-          `${API_BASE}/logout/`,
-          {
-            method: 'POST',
-            body: JSON.stringify({ refresh }),
-          },
-          { auth: true }
-        );
-      }
+      await apiRequest(
+        `${API_BASE}/logout/`,
+        {
+          method: 'POST',
+          body: JSON.stringify({}),
+        },
+        { auth: true }
+      );
     } finally {
       authStorage.clear();
     }
@@ -271,12 +310,17 @@ const api = {
 
   async optimizePromptStream(id, maxRounds = 3, onEvent = () => {}) {
     async function openStream(retry = false) {
-      const access = authStorage.getAccess();
+      if (!_accessToken && !retry) {
+        await restoreSession();
+      }
+      const csrfToken = getCsrfToken();
       const res = await fetch(`/api/prompts/${id}/optimize/stream/`, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
-          ...(access ? { Authorization: `Bearer ${access}` } : {}),
+          ...(csrfToken ? { 'X-CSRFToken': csrfToken } : {}),
+          ...(_accessToken ? { Authorization: `Bearer ${_accessToken}` } : {}),
         },
         body: JSON.stringify({ max_rounds: maxRounds }),
       });

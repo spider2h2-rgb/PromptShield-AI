@@ -1,5 +1,6 @@
 import logging
 import os
+import shutil
 import socket
 import subprocess
 from pathlib import Path
@@ -94,19 +95,49 @@ def check_ollama_online(timeout: float = 0.3) -> bool:
         return False
 
 
+def _is_debug_enabled() -> bool:
+    try:
+        from django.conf import settings as dj_settings
+
+        if getattr(dj_settings, 'configured', False):
+            return bool(dj_settings.DEBUG)
+    except Exception:
+        pass
+    return os.getenv('DEBUG', 'False').strip().lower() in ('true', '1', 'yes')
+
+
+def _is_ollama_autostart_allowed() -> bool:
+    return (
+        _is_debug_enabled()
+        and os.getenv('OLLAMA_AUTOSTART', 'false').strip().lower() in ('true', '1', 'yes')
+    )
+
+
 def try_autostart_ollama() -> bool:
     """
-    Attempts to launch Ollama background process if installed in user's AppData.
+    Attempts to launch the Ollama executable in the background ONLY when
+    DEBUG=True and OLLAMA_AUTOSTART=true. Disabled by default for safety.
     """
     if check_ollama_online(timeout=0.2):
         return True
 
-    # Standard Windows install path
-    candidates = [
-        Path(os.environ.get('LOCALAPPDATA', '')) / 'Programs' / 'Ollama' / 'ollama.exe',
-        Path(os.environ.get('LOCALAPPDATA', '')) / 'Programs' / 'Ollama' / 'ollama app.exe',
-        Path('C:/Users/kumar/AppData/Local/Programs/Ollama/ollama.exe'),
-    ]
+    if not _is_ollama_autostart_allowed():
+        logger.warning(
+            'Ollama is not running and subprocess autostart is disabled '
+            '(requires DEBUG=True and OLLAMA_AUTOSTART=true). Start Ollama manually.'
+        )
+        return False
+
+    candidates: list[Path] = []
+    which_exe = shutil.which('ollama')
+    if which_exe:
+        candidates.append(Path(which_exe))
+    local_app_data = os.environ.get('LOCALAPPDATA', '').strip()
+    if local_app_data:
+        candidates.extend([
+            Path(local_app_data) / 'Programs' / 'Ollama' / 'ollama.exe',
+            Path(local_app_data) / 'Programs' / 'Ollama' / 'ollama app.exe',
+        ])
 
     for exe in candidates:
         if exe.exists():
@@ -117,12 +148,11 @@ def try_autostart_ollama() -> bool:
                     stderr=subprocess.DEVNULL,
                     creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
                 )
-                logger.info("Attempted to launch Ollama from %s", exe)
+                logger.info('Attempted to launch Ollama from %s', exe)
                 break
-            except Exception as e:
-                logger.debug("Failed to launch %s: %s", exe, e)
+            except Exception as exc:
+                logger.debug('Failed to launch %s: %s', exe, exc)
 
-    # Quick wait to see if it came up
     return check_ollama_online(timeout=0.5)
 
 

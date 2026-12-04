@@ -17,3 +17,4 @@ media/
 .idea/
 .DS_Store
 prompt-shield-ai133/
+agents/data/training_memory.json

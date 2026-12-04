@@ -23,7 +23,7 @@
           </svg>
         </div>
         <h1 class="font-display text-2xl font-bold tracking-tight text-white">Create Operator Account</h1>
-        <p class="mt-1 text-xs text-slate-400">Launch 5-Agent GuardLoop &amp; Prompt Hardening</p>
+        <p class="mt-1 text-xs text-slate-400">Launch 6-Agent GuardLoop &amp; Prompt Hardening</p>
       </div>
 
       <!-- Register Card -->
@@ -135,19 +135,16 @@
 
     async function enforceGuestOnly() {
       const api = window.PromptShieldAPI;
-      if (!api || !api.storage) return;
-      const hasToken = Boolean(api.storage.getAccess() || api.storage.getRefresh());
-      if (!hasToken) {
-        showRegisterForm();
-        return;
-      }
-
+      if (!api) return;
       showGate();
       try {
-        const me = await api.getMe();
-        if (me && me.username) {
-          window.location.replace('/dashboard/');
-          return;
+        const ok = await api.restoreSession();
+        if (ok) {
+          const me = await api.getMe();
+          if (me && me.username) {
+            window.location.replace('/dashboard/');
+            return;
+          }
         }
       } catch (_err) {
         api.storage.clear();
@@ -155,9 +152,6 @@
       showRegisterForm();
     }
 
-    if (localStorage.getItem('ps_access_token') || localStorage.getItem('ps_refresh_token')) {
-      showGate();
-    }
     enforceGuestOnly();
     window.addEventListener('pageshow', enforceGuestOnly);
 

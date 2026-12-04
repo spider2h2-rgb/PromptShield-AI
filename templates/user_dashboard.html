@@ -54,7 +54,7 @@
     <div class="flex items-center justify-between mb-4">
       <div>
         <h2 class="font-display text-base font-bold text-white">Prompt Projects</h2>
-        <p class="text-xs text-slate-400">Click any card to run live 5-Agent optimization or review round scores.</p>
+        <p class="text-xs text-slate-400">Click any card to run live 6-Agent optimization or review round scores.</p>
       </div>
     </div>
 
@@ -198,7 +198,8 @@
 
   (async function init() {
     const api = window.PromptShieldAPI;
-    if (!api.storage.getAccess() && !api.storage.getRefresh()) {
+    const ok = await api.restoreSession();
+    if (!ok) {
       window.location.replace('/login/');
       return;
     }

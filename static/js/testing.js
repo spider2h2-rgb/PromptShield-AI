@@ -309,7 +309,7 @@
 
   (async function init() {
     const api = window.PromptShieldAPI;
-    if (!api || (!api.storage.getAccess() && !api.storage.getRefresh())) {
+    if (!api || !(await api.restoreSession())) {
       window.location.replace('/login/');
       return;
     }

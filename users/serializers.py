@@ -264,8 +264,8 @@ class LoginSerializer(serializers.Serializer):
 
 
 class TokenRefreshSerializer(serializers.Serializer):
-    refresh = serializers.CharField(required=True)
+    refresh = serializers.CharField(required=False, allow_blank=True, default='')
 
 
 class LogoutSerializer(serializers.Serializer):
-    refresh = serializers.CharField(required=True)
+    refresh = serializers.CharField(required=False, allow_blank=True, default='')

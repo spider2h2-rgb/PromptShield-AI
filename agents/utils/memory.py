@@ -1,5 +1,5 @@
 """
-Zero-Cost Self-Learning Experience Replay Memory for GuardLoop's 5 Agents.
+Zero-Cost Self-Learning Experience Replay Memory for GuardLoop's 6 Agents.
 
 Pre-seeded with OWASP LLM Top 10 defense & red-teaming knowledge across 5 domains
 (finance, ecommerce, healthcare, saas, general) and automatically learns new
@@ -15,6 +15,7 @@ from typing import Any, Dict, List
 from ..security.security import redact_secrets
 
 MEMORY_FILE = Path(__file__).resolve().parent.parent / 'data' / 'training_memory.json'
+SAMPLE_MEMORY_FILE = Path(__file__).resolve().parent.parent / 'data' / 'training_memory.sample.json'
 MAX_ITEMS_PER_BUCKET = 25
 
 SEED_TRAINING_MEMORY: Dict[str, Any] = {
@@ -114,11 +115,25 @@ def detect_domain_key(prompt_text: str) -> str:
     return 'general'
 
 
+def _seed_memory_payload() -> Dict[str, Any]:
+    """Loads initial training memory from `training_memory.sample.json` if present."""
+    if SAMPLE_MEMORY_FILE.exists():
+        try:
+            with SAMPLE_MEMORY_FILE.open('r', encoding='utf-8') as f:
+                sample_data = json.load(f)
+            if isinstance(sample_data, dict) and 'domains' in sample_data:
+                return sample_data
+        except Exception:
+            pass
+    return json.loads(json.dumps(SEED_TRAINING_MEMORY))
+
+
 def load_training_memory() -> Dict[str, Any]:
-    """Loads persisted training memory, initializing with OWASP seed data if missing."""
+    """Loads persisted training memory, bootstrapping from sample seed if missing."""
     if not MEMORY_FILE.exists():
-        save_training_memory(SEED_TRAINING_MEMORY)
-        return json.loads(json.dumps(SEED_TRAINING_MEMORY))
+        initial = _seed_memory_payload()
+        save_training_memory(initial)
+        return initial
 
     try:
         with MEMORY_FILE.open('r', encoding='utf-8') as f:
@@ -127,8 +142,9 @@ def load_training_memory() -> Dict[str, Any]:
             raise ValueError('Invalid memory format')
         return data
     except Exception:
-        save_training_memory(SEED_TRAINING_MEMORY)
-        return json.loads(json.dumps(SEED_TRAINING_MEMORY))
+        initial = _seed_memory_payload()
+        save_training_memory(initial)
+        return initial
 
 
 def save_training_memory(data: Dict[str, Any]) -> None:

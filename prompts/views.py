@@ -5,6 +5,7 @@ from collections import defaultdict
 from django.db.models import Count
 from django.http import StreamingHttpResponse
 from django.shortcuts import get_object_or_404, render
+from django.views.decorators.csrf import ensure_csrf_cookie
 from langchain_core.messages import HumanMessage, SystemMessage
 from agents.utils.llm_utils import get_chat_llm
 from rest_framework import status
@@ -133,7 +134,7 @@ class PromptProjectDetailView(APIView):
 
 class PromptProjectOptimizeView(APIView):
     """
-    POST /api/prompts/<int:pk>/optimize/ — Runs the 5-Agent GuardLoop LangGraph Engine
+    POST /api/prompts/<int:pk>/optimize/ — Runs the 6-Agent GuardLoop LangGraph Engine
     synchronously and persists results to MySQL. Throttled to protect free API quota.
     """
 
@@ -226,7 +227,7 @@ class PromptProjectOptimizeStreamView(APIView):
                     'round': 1,
                     'max_rounds': max_rounds,
                     'escalation_level': 'baseline',
-                    'message': f'Launching 5-Agent GuardLoop (max {max_rounds} rounds)...',
+                    'message': f'Launching 6-Agent GuardLoop (max {max_rounds} rounds)...',
                 }
             )
 
@@ -510,16 +511,19 @@ class AdminOverviewView(APIView):
         )
 
 
+@ensure_csrf_cookie
 def prompt_detail_page_view(request, pk):
     """Django template view hosting React PromptDetail.jsx at /prompts/<pk>/."""
     return render(request, 'prompts/detail.html', {'project_id': pk})
 
 
+@ensure_csrf_cookie
 def admin_panel_page_view(request):
     """Django template view hosting Admin Dashboard at /admin-panel/."""
     return render(request, 'admin_dashboard.html', {'active_nav': 'admin'})
 
 
+@ensure_csrf_cookie
 def testing_page_view(request):
     """Django template view hosting Testing & Accuracy scores page at /testing/."""
     return render(request, 'testing.html', {'active_nav': 'testing'})

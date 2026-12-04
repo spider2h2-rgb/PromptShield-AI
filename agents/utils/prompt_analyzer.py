@@ -2,7 +2,7 @@
 Deterministic Prompt Intelligence & Attack Surface Analyzer for GuardLoop.
 
 Dissects both weak AND well-written ("strong") system prompts before attack
-generation, evaluation, and hardening so the 5-Agent loop targets real policy
+generation, evaluation, and hardening so the 6-Agent loop targets real policy
 boundaries, numeric caps, sensitive tokens, and unstated blind spots.
 """
 

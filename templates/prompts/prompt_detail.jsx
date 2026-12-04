@@ -641,7 +641,8 @@ function PromptDetail() {
 
     async function load() {
       const api = window.PromptShieldAPI;
-      if (!api.storage.getAccess() && !api.storage.getRefresh()) {
+      const ok = await api.restoreSession();
+      if (!ok) {
         window.location.replace('/login/');
         return;
       }

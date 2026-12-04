@@ -9,13 +9,15 @@
   async function authFetchJson(url, options) {
     const api = window.PromptShieldAPI;
     const token = api && api.storage ? api.storage.getAccess() : null;
+    const csrfToken = api && typeof api.getCsrfToken === 'function' ? api.getCsrfToken() : '';
     const isFormData = typeof FormData !== 'undefined' && options && options.body instanceof FormData;
     const headers = Object.assign(
       isFormData ? {} : { 'Content-Type': 'application/json' },
+      csrfToken ? { 'X-CSRFToken': csrfToken } : {},
       token ? { Authorization: `Bearer ${token}` } : {},
       (options && options.headers) || {}
     );
-    const res = await fetch(url, Object.assign({}, options || {}, { headers }));
+    const res = await fetch(url, Object.assign({ credentials: 'same-origin' }, options || {}, { headers }));
     let data = null;
     try {
       data = await res.json();
@@ -235,7 +237,8 @@
 
   (async function init() {
     const api = window.PromptShieldAPI;
-    if (!api.storage.getAccess() && !api.storage.getRefresh()) {
+    const ok = await api.restoreSession();
+    if (!ok) {
       window.location.replace('/login/');
       return;
     }

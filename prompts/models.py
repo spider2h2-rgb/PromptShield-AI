@@ -5,7 +5,7 @@ from users.models import PlatformUser
 
 
 class PromptProject(models.Model):
-    """Stores user prompt projects and GuardLoop 5-agent red-teaming & optimization results."""
+    """Stores user prompt projects and GuardLoop 6-agent red-teaming & optimization results."""
 
     STATUS_PENDING = 'Pending'
     STATUS_OPTIMIZED = 'Optimized'
