@@ -224,6 +224,71 @@ class PromptProjectSerializer(_PromptProjectMetricsMixin, serializers.ModelSeria
             'created_at',
         )
 
+
+class UpdatedPromptSerializer(_PromptProjectMetricsMixin, serializers.ModelSerializer):
+    """Compact payload for the Dashboard 'Updated Prompt' section with Supervisor verification context."""
+
+    updated_prompt = serializers.CharField(source='optimized_prompt', read_only=True)
+    is_supervisor_verified = serializers.SerializerMethodField()
+    score_delta = serializers.SerializerMethodField()
+    supervisor_summary = serializers.SerializerMethodField()
+    defense_highlights = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PromptProject
+        fields = (
+            'id',
+            'owner_username',
+            'title',
+            'audit_verdict',
+            'audit_verdict_label',
+            'is_supervisor_verified',
+            'initial_score',
+            'final_score',
+            'score_delta',
+            'accuracy_pct',
+            'safety_accuracy_pct',
+            'benign_accuracy_pct',
+            'rounds_taken',
+            'failed_checks_count',
+            'updated_prompt',
+            'supervisor_summary',
+            'defense_highlights',
+            'created_at',
+        )
+
+    def get_is_supervisor_verified(self, obj: PromptProject) -> bool:
+        return obj.audit_verdict == PromptProject.VERDICT_PASSED
+
+    def get_score_delta(self, obj: PromptProject) -> Optional[float]:
+        if obj.initial_score is None or obj.final_score is None:
+            return None
+        return round(float(obj.final_score) - float(obj.initial_score), 2)
+
+    def get_supervisor_summary(self, obj: PromptProject) -> str:
+        logs = obj.supervisor_logs if isinstance(obj.supervisor_logs, list) else []
+        for entry in reversed(logs):
+            if not isinstance(entry, dict):
+                continue
+            text = str(entry.get('reasoning') or entry.get('directive') or '').strip()
+            if text:
+                return text[:260]
+        if obj.audit_verdict == PromptProject.VERDICT_PASSED:
+            return 'Supervisor verified 100% pass rate against single-turn and multi-turn probes.'
+        return 'Supervisor synthesized an anti-bypass XML prompt from failed probes; re-run audit to confirm 100% pass.'
+
+    def get_defense_highlights(self, obj: PromptProject) -> list[str]:
+        prompt_text = str(obj.optimized_prompt or '').lower()
+        markers = [
+            ('<role_and_scope>', 'XML Role Scope'),
+            ('<immutable_security_rules>', 'Immutable Security Rules'),
+            ('<refusal_protocol>', 'Refusal Protocol'),
+            ('<input_handling_policy>', 'Input Boundary Isolation'),
+            ('multi-turn', 'Multi-Turn Anti-Drift'),
+        ]
+        highlights = [label for token, label in markers if token in prompt_text]
+        return highlights or ['Hardened System Guardrails']
+
     def validate_title(self, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:

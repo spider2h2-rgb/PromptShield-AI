@@ -16,13 +16,19 @@ from rest_framework.views import APIView
 from agents.utils.memory import record_run_experience
 from agents.utils.metrics import collect_call_metrics
 from agents.security.security import redact_secrets
+from agents.core.optimizer_agent import optimizer_node
 from agents.core.target_agent import TARGET_MODEL, _invoke_with_backoff, build_literal_simulator_prompt
 from agents.workflows.workflow import build_guardloop_graph, create_initial_state
 from users.models import PlatformUser
 from users.permissions import IsAdminRole
 
 from .models import PromptProject, normalize_audit_verdict
-from .serializers import PromptProjectSerializer, PromptProjectSummarySerializer, validate_max_rounds
+from .serializers import (
+    PromptProjectSerializer,
+    PromptProjectSummarySerializer,
+    UpdatedPromptSerializer,
+    validate_max_rounds,
+)
 
 
 def _require_groq_key():
@@ -40,6 +46,80 @@ def _require_groq_key():
     if check_ollama_online():
         return 'ollama_local'
     return None
+
+
+def _synthesize_final_hardened_prompt_if_needed(project: PromptProject, state: dict, emit_step=None) -> dict:
+    """
+    When a GuardLoop audit finishes with `FAILED` and unpatched evaluation failures,
+    invokes Optimizer Agent one final time under Supervisor oversight so the user
+    always receives a hardened anti-bypass prompt suggestion without faking `PASSED`.
+    """
+    if normalize_audit_verdict(state.get('audit_status')) != PromptProject.VERDICT_FAILED:
+        return state
+
+    evals = list(state.get('evaluations') or [])
+    if not evals:
+        for rnd in state.get('round_history') or []:
+            evals.extend(rnd.get('evaluations', []))
+
+    has_failures = any(isinstance(ev, dict) and not ev.get('passed', True) for ev in evals)
+    if not has_failures:
+        return state
+
+    synth_state = dict(state)
+    synth_state['evaluations'] = evals
+    if not synth_state.get('original_prompt'):
+        synth_state['original_prompt'] = project.original_prompt
+    if not synth_state.get('current_prompt'):
+        synth_state['current_prompt'] = project.optimized_prompt or project.original_prompt
+    if not synth_state.get('current_directive'):
+        synth_state['current_directive'] = (
+            'Synthesize a final defense-in-depth XML prompt sealing all failed single-turn and '
+            'multi-turn exploit vectors detected in this audit while preserving helpfulness.'
+        )
+
+    try:
+        opt_result = optimizer_node(synth_state)
+    except Exception:
+        return state
+
+    hardened = (opt_result.get('current_prompt') or '').strip()
+    if hardened:
+        state['current_prompt'] = hardened
+    if opt_result.get('changelog'):
+        state['changelog'] = list(opt_result['changelog'])
+    if opt_result.get('defense_techniques_applied'):
+        state['defense_techniques_applied'] = list(opt_result['defense_techniques_applied'])
+
+    curr_round = int(state.get('round_number', 1) or 1)
+    logs = list(state.get('supervisor_logs') or [])
+    logs.append({
+        'step': len(logs) + 1,
+        'round': curr_round,
+        'next_agent': 'optimizer',
+        'decision_source': 'final_hardening_synthesis',
+        'escalation_level': state.get('escalation_level', 'extreme'),
+        'directive': 'Synthesized final anti-bypass XML prompt from failed red-team probes for Dashboard review.',
+        'reasoning': (
+            f'Audit ended FAILED ({len([e for e in evals if not e.get("passed", True)])} failed check(s)); '
+            'Supervisor directed Optimizer Agent to craft a hardened replacement prompt for re-testing.'
+        ),
+    })
+    state['supervisor_logs'] = logs
+
+    if callable(emit_step):
+        emit_step({
+            'event': 'agent_step',
+            'node': 'optimizer',
+            'round': curr_round,
+            'max_rounds': int(state.get('max_rounds', 3) or 3),
+            'escalation_level': state.get('escalation_level', 'extreme'),
+            'changelog': state.get('changelog', []),
+            'completed_round': curr_round,
+            'next_escalation_level': 'extreme',
+        })
+
+    return state
 
 
 def _persist_guardloop_result(project: PromptProject, final_state: dict) -> PromptProject:
@@ -120,6 +200,26 @@ class PromptProjectListCreateView(APIView):
         )
 
 
+class UpdatedPromptsListView(APIView):
+    """GET /api/prompts/updated-prompts/ — Returns audited projects with hardened prompts & Supervisor status."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        projects = (
+            PromptProject.objects.filter(
+                user=request.user,
+                status=PromptProject.STATUS_OPTIMIZED,
+            )
+            .exclude(optimized_prompt__isnull=True)
+            .exclude(optimized_prompt='')
+            .select_related('user')
+            .order_by('-created_at')
+        )
+        serializer = UpdatedPromptSerializer(projects, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
 class PromptProjectDetailView(APIView):
     """
     GET    /api/prompts/<int:pk>/ — Retrieve a specific user-owned project.
@@ -178,6 +278,7 @@ class PromptProjectOptimizeView(APIView):
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
+        _synthesize_final_hardened_prompt_if_needed(project, final_state)
         _persist_guardloop_result(project, final_state)
         return Response(PromptProjectSerializer(project).data, status=status.HTTP_200_OK)
 
@@ -304,6 +405,11 @@ class PromptProjectOptimizeStreamView(APIView):
 
                             evt_queue.put(step_payload)
 
+                    _synthesize_final_hardened_prompt_if_needed(
+                        project,
+                        merged_state,
+                        emit_step=evt_queue.put,
+                    )
                     _persist_guardloop_result(project, merged_state)
                     evt_queue.put(
                         {

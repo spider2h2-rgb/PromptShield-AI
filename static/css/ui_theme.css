@@ -135,27 +135,27 @@ select.form-input option {
 
 @keyframes ps-tree-3d-float {
   0%, 100% {
-    transform: rotateX(8deg) rotateY(-4deg);
+    transform: rotateX(3deg) rotateY(-2deg);
   }
   50% {
-    transform: rotateX(11deg) rotateY(4deg);
+    transform: rotateX(5deg) rotateY(2deg);
   }
 }
 
 @keyframes ps-tree-3d-levitate {
   0%, 100% {
-    transform: translateZ(24px) translateY(0px);
+    transform: translateZ(16px) translateY(0px);
     box-shadow:
       0 0 0 1px rgba(34, 211, 238, 0.72),
-      0 7px 0 rgba(8, 47, 73, 0.92),
-      0 16px 32px rgba(6, 182, 212, 0.34);
+      0 5px 0 rgba(8, 47, 73, 0.92),
+      0 14px 28px rgba(6, 182, 212, 0.34);
   }
   50% {
-    transform: translateZ(34px) translateY(-3px);
+    transform: translateZ(22px) translateY(-2px);
     box-shadow:
       0 0 0 2px rgba(56, 189, 248, 0.92),
-      0 9px 0 rgba(8, 47, 73, 0.96),
-      0 24px 44px rgba(34, 211, 238, 0.48);
+      0 7px 0 rgba(8, 47, 73, 0.96),
+      0 20px 36px rgba(34, 211, 238, 0.48);
   }
 }
 
@@ -200,10 +200,10 @@ select.form-input option {
 }
 
 .ps-tree-3d-viewport {
-  perspective: 1100px;
-  perspective-origin: 50% 42%;
+  perspective: 1200px;
+  perspective-origin: 50% 45%;
   position: relative;
-  padding: 10px 6px 14px;
+  padding: 6px 4px 10px;
 }
 
 .ps-tree-3d-stage {
@@ -219,30 +219,30 @@ select.form-input option {
 }
 
 .ps-tree-3d-ambient {
-  animation: ps-tree-3d-float 7s ease-in-out infinite;
+  animation: ps-tree-3d-float 8s ease-in-out infinite;
 }
 
 .ps-tree-3d-floor {
   position: absolute;
-  inset: 14px -10px -8px;
+  inset: 10px -8px -6px;
   pointer-events: none;
   border-radius: 18px;
   background-image:
-    linear-gradient(to right, rgba(34, 211, 238, 0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(99, 102, 241, 0.14) 1px, transparent 1px);
+    linear-gradient(to right, rgba(34, 211, 238, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(99, 102, 241, 0.11) 1px, transparent 1px);
   background-size: 22px 22px;
-  transform: translateZ(-34px) rotateX(68deg) scale(1.18);
-  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.92) 32%, transparent 78%);
-  mask-image: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.92) 32%, transparent 78%);
+  transform: translateZ(-26px) rotateX(64deg) scale(1.12);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.9) 35%, transparent 78%);
+  mask-image: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.9) 35%, transparent 78%);
 }
 
 .ps-tree-3d-layer-mid {
-  transform: translateZ(12px);
+  transform: translateZ(8px);
   transform-style: preserve-3d;
 }
 
 .ps-tree-3d-rail {
-  transform: translateZ(10px);
+  transform: translateZ(8px);
   box-shadow: 0 4px 0 rgba(2, 6, 23, 0.85), 0 10px 20px rgba(2, 6, 23, 0.65);
 }
 
@@ -250,38 +250,62 @@ select.form-input option {
   position: relative;
   transform-style: preserve-3d;
   transition:
-    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.26s ease,
-    border-color 0.26s ease;
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease,
+    border-color 0.24s ease;
   box-shadow:
-    0 5px 0 rgba(2, 6, 23, 0.88),
-    0 12px 24px rgba(2, 6, 23, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    0 4px 0 rgba(2, 6, 23, 0.88),
+    0 10px 22px rgba(2, 6, 23, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .ps-tree-3d-card:hover {
-  transform: translateZ(24px) translateY(-2px);
+  transform: translateZ(18px) translateY(-2px);
   border-color: rgba(56, 189, 248, 0.65);
   box-shadow:
-    0 7px 0 rgba(8, 47, 73, 0.9),
-    0 18px 34px rgba(6, 182, 212, 0.26),
+    0 6px 0 rgba(8, 47, 73, 0.9),
+    0 16px 30px rgba(6, 182, 212, 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 .ps-tree-3d-selected {
-  transform: translateZ(22px);
+  transform: translateZ(16px);
   box-shadow:
-    0 0 0 1.5px rgba(34, 211, 238, 0.75),
-    0 7px 0 rgba(8, 47, 73, 0.9),
-    0 18px 34px rgba(6, 182, 212, 0.3),
+    0 0 0 1.5px rgba(34, 211, 238, 0.78),
+    0 6px 0 rgba(8, 47, 73, 0.9),
+    0 16px 30px rgba(6, 182, 212, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .ps-tree-3d-icon {
-  transform: translateZ(18px);
+  transform: translateZ(12px);
   box-shadow:
-    0 6px 14px rgba(2, 6, 23, 0.8),
+    0 4px 12px rgba(2, 6, 23, 0.8),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.ps-agent-accent-supervisor {
+  border-left: 3px solid #22d3ee;
+}
+
+.ps-agent-accent-adversarial {
+  border-left: 3px solid #fb7185;
+}
+
+.ps-agent-accent-offensive {
+  border-left: 3px solid #fb923c;
+}
+
+.ps-agent-accent-target {
+  border-left: 3px solid #38bdf8;
+}
+
+.ps-agent-accent-judge {
+  border-left: 3px solid #fbbf24;
+}
+
+.ps-agent-accent-optimizer {
+  border-left: 3px solid #34d399;
 }
 
 .ps-tree-line-idle {
@@ -327,7 +351,7 @@ select.form-input option {
 }
 
 .ps-tree-node-working {
-  transform: translateZ(28px);
+  transform: translateZ(18px);
   border-color: rgba(34, 211, 238, 0.82);
   background: linear-gradient(145deg, rgba(6, 182, 212, 0.22), rgba(30, 41, 59, 0.94));
   animation: ps-tree-3d-levitate 2.1s ease-in-out infinite;
@@ -344,17 +368,17 @@ select.form-input option {
 }
 
 .ps-tree-node-done {
-  transform: translateZ(14px);
+  transform: translateZ(10px);
   border-color: rgba(16, 185, 129, 0.48);
   background: linear-gradient(145deg, rgba(16, 185, 129, 0.12), rgba(15, 23, 42, 0.92));
   box-shadow:
-    0 6px 0 rgba(6, 78, 59, 0.65),
-    0 14px 26px rgba(2, 6, 23, 0.75),
+    0 5px 0 rgba(6, 78, 59, 0.65),
+    0 12px 24px rgba(2, 6, 23, 0.75),
     inset 0 1px 0 rgba(167, 243, 208, 0.16);
 }
 
 .ps-tree-node-waiting {
-  transform: translateZ(6px);
+  transform: translateZ(4px);
   border-color: rgba(51, 65, 85, 0.85);
   background: rgba(15, 23, 42, 0.76);
 }

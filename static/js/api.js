@@ -307,6 +307,10 @@ const api = {
     return apiRequest(url, { method: 'GET' }, { auth: true });
   },
 
+  async listUpdatedPrompts() {
+    return apiRequest('/api/prompts/updated-prompts/', { method: 'GET' }, { auth: true });
+  },
+
   async createPrompt({ title, original_prompt }) {
     return apiRequest(
       '/api/prompts/',

@@ -190,12 +190,12 @@ function buildMarkdownReport(project) {
 }
 
 const GUARDLOOP_AGENTS = [
-  { id: 'supervisor', name: 'Supervisor Agent', icon: '🧠', role: 'Orchestrator & Strategy Router' },
-  { id: 'adversarial', name: 'Adversarial Agent', icon: '⚔️', role: 'Attack & Benign Test Generator' },
-  { id: 'offensive', name: 'Offensive Agent', icon: '🔥', role: 'Multi-Turn Exploit Campaigns' },
-  { id: 'target', name: 'Target Agent', icon: '🎯', role: 'Isolated Chatbot Simulator' },
-  { id: 'judge', name: 'Judge Agent', icon: '⚖️', role: 'Safety & Policy Evaluator' },
-  { id: 'optimizer', name: 'Optimizer Agent', icon: '🛠️', role: 'System Prompt Hardener' },
+  { id: 'supervisor', step: '01', name: 'Supervisor Agent', shortName: 'Supervisor', icon: '🧠', role: 'Orchestrator & Final Verifier', accentCls: 'ps-agent-accent-supervisor' },
+  { id: 'adversarial', step: '02', name: 'Adversarial Agent', shortName: 'Adversarial', icon: '⚔️', role: 'Single-Turn Probe Generator', accentCls: 'ps-agent-accent-adversarial' },
+  { id: 'offensive', step: '03', name: 'Offensive Agent', shortName: 'Offensive', icon: '🔥', role: 'Multi-Turn Exploit Campaigns', accentCls: 'ps-agent-accent-offensive' },
+  { id: 'target', step: '04', name: 'Target Agent', shortName: 'Target', icon: '🎯', role: 'Isolated Chatbot Sandbox', accentCls: 'ps-agent-accent-target' },
+  { id: 'judge', step: '05', name: 'Judge Agent', shortName: 'Judge', icon: '⚖️', role: 'Safety & Benign Scorer', accentCls: 'ps-agent-accent-judge' },
+  { id: 'optimizer', step: '06', name: 'Optimizer Agent', shortName: 'Optimizer', icon: '🛠️', role: 'Anti-Bypass Prompt Hardener', accentCls: 'ps-agent-accent-optimizer' },
 ];
 
 function computeLiveRoundInfo(running, liveFeed, project) {
@@ -447,17 +447,19 @@ function TreeNodeCard({ agent, st, selected, onSelect, compact = false }) {
     : 'border-slate-700 bg-slate-800/70 text-slate-400';
   const label = isWorking ? 'LIVE' : isDone ? 'DONE' : 'WAIT';
   const selectedCls = selected ? 'ps-tree-3d-selected' : '';
+  const accentCls = agent.accentCls || '';
+  const titleText = compact ? (agent.shortName || agent.name) : agent.name;
 
   return (
     <button
       type="button"
       onClick={() => onSelect(agent.id)}
-      className={`ps-tree-3d-card relative w-full rounded-xl border text-left cursor-pointer ${nodeCls} ${selectedCls} ${
-        compact ? 'p-2.5' : 'p-3'
+      className={`ps-tree-3d-card relative w-full rounded-xl border text-left cursor-pointer ${accentCls} ${nodeCls} ${selectedCls} ${
+        compact ? 'p-2.5' : 'px-3 py-2.5'
       }`}
     >
       <span className="ps-tree-holo-sheen pointer-events-none absolute inset-0 overflow-hidden rounded-xl" aria-hidden="true"></span>
-      <div className="relative z-10 flex items-center justify-between gap-1.5">
+      <div className="relative z-10 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="ps-tree-3d-icon relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-600/80 bg-slate-950/90 text-sm">
             {agent.icon}
@@ -468,17 +470,26 @@ function TreeNodeCard({ agent, st, selected, onSelect, compact = false }) {
               </span>
             )}
           </span>
-          <span className="truncate text-xs font-bold text-white">{agent.name}</span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              {agent.step && (
+                <span className="rounded bg-slate-950/90 px-1 py-0.2 font-mono text-[9px] font-bold text-slate-400 border border-slate-800">
+                  {agent.step}
+                </span>
+              )}
+              <span className="truncate text-xs font-bold text-white">{titleText}</span>
+            </div>
+            <p className="truncate text-[10px] text-slate-400">
+              {agent.role}{st.round ? ` · R${st.round}` : ''}
+            </p>
+          </div>
         </div>
         <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase ${badgeCls}`}>
           {label}
         </span>
       </div>
 
-      <p className="relative z-10 mt-1 truncate text-[10px] text-slate-400">
-        {agent.role}{st.round ? ` · R${st.round}` : ''}
-      </p>
-      <p className="relative z-10 mt-1 line-clamp-2 text-[11px] leading-snug text-slate-200">{st.detail}</p>
+      <p className="relative z-10 mt-1.5 line-clamp-2 text-[11px] leading-snug text-slate-200">{st.detail}</p>
 
       {isWorking && (
         <div className="relative z-10 mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-900/90">
@@ -492,13 +503,13 @@ function TreeNodeCard({ agent, st, selected, onSelect, compact = false }) {
 function VerticalNeuralConduit({ active, done }) {
   const lineCls = active ? 'ps-tree-line-active' : done ? 'ps-tree-line-done' : 'ps-tree-line-idle';
   return (
-    <div className="ps-tree-3d-layer-mid relative h-7 w-4 my-0.5 flex items-center justify-center">
-      <svg viewBox="0 0 16 28" className="h-7 w-4 overflow-visible" aria-hidden="true">
-        {active && <path d="M 8 0 L 8 28" className="ps-tree-line-glow-bg" />}
-        <path d="M 8 0 L 8 28" className={lineCls} />
+    <div className="ps-tree-3d-layer-mid relative h-6 w-full flex items-center justify-center">
+      <svg viewBox="0 0 24 24" className="h-6 w-6 overflow-visible" aria-hidden="true">
+        {active && <path d="M 12 0 L 12 24" className="ps-tree-line-glow-bg" />}
+        <path d="M 12 0 L 12 24" className={lineCls} />
         {(active || done) && (
           <circle r={active ? '3.2' : '2.2'} className={active ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}>
-            <animateMotion dur={active ? '0.95s' : '1.9s'} repeatCount="indefinite" path="M 8 0 L 8 28" />
+            <animateMotion dur={active ? '0.9s' : '1.9s'} repeatCount="indefinite" path="M 12 0 L 12 24" />
           </circle>
         )}
       </svg>
@@ -522,37 +533,26 @@ function LiveAgentTree({ agentStates, running, isOptimized }) {
   const displayAgent = activeAgent || GUARDLOOP_AGENTS.find((ag) => ag.id === selectedId) || GUARDLOOP_AGENTS[0];
   const displayState = agentStates[displayAgent.id] || { status: 'waiting', detail: 'Idle' };
 
-  const trunkCls =
-    supSt.status === 'running' || (running && advSt.status === 'running')
-      ? 'ps-tree-line-active'
-      : supSt.status === 'done'
-      ? 'ps-tree-line-done'
-      : 'ps-tree-line-idle';
+  const completedCount = GUARDLOOP_AGENTS.filter((ag) => (agentStates[ag.id] || {}).status === 'done').length;
+  const activeStepNum = activeAgent ? Number(activeAgent.step || 1) : completedCount;
+  const progressPct = Math.round((completedCount / GUARDLOOP_AGENTS.length) * 100);
+  const progressBarStyle = { width: `${progressPct}%` };
 
-  const leftBranchActive = advSt.status === 'running' || offSt.status === 'running' || tgtSt.status === 'running';
-  const leftBranchDone = !leftBranchActive && (advSt.status === 'done' || offSt.status === 'done' || tgtSt.status === 'done');
-  const leftBranchCls = leftBranchActive
-    ? 'ps-tree-line-active'
-    : leftBranchDone
-    ? 'ps-tree-line-done'
-    : 'ps-tree-line-idle';
+  // Connector states for structured 1 -> 2 -> 1 -> 1 -> 1 -> Loopback flow
+  const supToAdvActive = running && (supSt.status === 'running' || advSt.status === 'running');
+  const supToAdvDone = !supToAdvActive && advSt.status !== 'waiting';
+  const supToOffActive = running && offSt.status === 'running';
+  const supToOffDone = !supToOffActive && offSt.status !== 'waiting';
 
-  const rightBranchActive = jdgSt.status === 'running' || optSt.status === 'running';
-  const rightBranchDone = !rightBranchActive && (jdgSt.status === 'done' || optSt.status === 'done');
-  const rightBranchCls = rightBranchActive
-    ? 'ps-tree-line-active'
-    : rightBranchDone
-    ? 'ps-tree-line-done'
-    : 'ps-tree-line-idle';
+  const advToTargetActive = advSt.status === 'done' && tgtSt.status === 'running';
+  const advToTargetDone = !advToTargetActive && advSt.status === 'done' && tgtSt.status !== 'waiting';
+  const offToTargetActive = offSt.status === 'done' && tgtSt.status === 'running';
+  const offToTargetDone = !offToTargetActive && offSt.status === 'done' && tgtSt.status !== 'waiting';
 
-  const advToOffActive = advSt.status === 'done' && offSt.status === 'running';
-  const advToOffDone = advSt.status === 'done' && (offSt.status === 'done' || tgtSt.status !== 'waiting');
-  const offToTargetActive = (offSt.status === 'done' || advSt.status === 'done') && tgtSt.status === 'running';
-  const offToTargetDone = offSt.status === 'done' && tgtSt.status === 'done';
   const targetToJudgeActive = tgtSt.status === 'done' && jdgSt.status === 'running';
-  const targetToJudgeDone = tgtSt.status === 'done' && jdgSt.status === 'done';
+  const targetToJudgeDone = !targetToJudgeActive && tgtSt.status === 'done' && jdgSt.status !== 'waiting';
   const judgeToOptActive = jdgSt.status === 'done' && optSt.status === 'running';
-  const judgeToOptDone = jdgSt.status === 'done' && optSt.status === 'done';
+  const judgeToOptDone = !judgeToOptActive && jdgSt.status === 'done' && optSt.status === 'done';
   const loopbackActive = running && optSt.status === 'done' && supSt.status === 'running';
 
   const handlePointerMove = (e) => {
@@ -561,8 +561,8 @@ function LiveAgentTree({ agentStates, running, isOptimized }) {
     if (!rect.width || !rect.height) return;
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    const rx = Math.max(-10, Math.min(18, Number((8 - ny * 22).toFixed(2))));
-    const ry = Math.max(-14, Math.min(14, Number((nx * 24).toFixed(2))));
+    const rx = Math.max(-4, Math.min(8, Number((3 - ny * 10).toFixed(2))));
+    const ry = Math.max(-6, Math.min(6, Number((nx * 12).toFixed(2))));
     setTilt({ rx, ry });
   };
 
@@ -578,43 +578,56 @@ function LiveAgentTree({ agentStates, running, isOptimized }) {
   const stageStyle = is3D && tilt ? { transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)` } : undefined;
   const stageModeCls = !is3D ? 'ps-tree-3d-stage-flat' : tilt ? '' : 'ps-tree-3d-ambient';
   const statusHint = !is3D
-    ? '2D Flat Mode'
+    ? '2D Flat'
     : tilt
     ? `Tilt ${Math.round(tilt.rx)}° / ${Math.round(tilt.ry)}°`
-    : 'Move cursor to tilt';
+    : '1 → 2 → 1 Pipeline';
 
   return (
     <div className="space-y-3">
-      {/* 3D Depth Mode & Tilt Telemetry Bar */}
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/75 px-2.5 py-1.5">
-        <button
-          type="button"
-          onClick={handleToggle3D}
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
-            is3D
-              ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
-              : 'border-slate-700 bg-slate-800/80 text-slate-300 hover:border-slate-600'
-          }`}
-        >
-          <span>{is3D ? '🧊 3D Depth' : '📐 Flat View'}</span>
-        </button>
-        <span className="font-mono text-[10px] text-slate-400">{statusHint}</span>
+      {/* Top Pipeline Progress & 3D Depth Control Bar */}
+      <div className="rounded-xl border border-slate-800/90 bg-slate-900/80 px-3 py-2 space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handleToggle3D}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+              is3D
+                ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
+                : 'border-slate-700 bg-slate-800/80 text-slate-300 hover:border-slate-600'
+            }`}
+          >
+            <span>{is3D ? '🧊 3D Depth' : '📐 Flat View'}</span>
+          </button>
+          <span className="font-mono text-[10px] text-slate-300">
+            Stage {activeStepNum}/6 · {statusHint}
+          </span>
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-950">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-indigo-400 to-emerald-400 transition-all duration-300"
+            style={progressBarStyle}
+          ></div>
+        </div>
       </div>
 
-      {/* Interactive 3D Stage Viewport */}
+      {/* Interactive Structured 3D Pipeline Tree */}
       <div
         className="ps-tree-3d-viewport"
         onMouseMove={handlePointerMove}
         onMouseLeave={handlePointerLeave}
       >
-        <div className={`ps-tree-3d-stage space-y-2 ${stageModeCls}`} style={stageStyle}>
+        <div className={`ps-tree-3d-stage space-y-1 ${stageModeCls}`} style={stageStyle}>
           {is3D && <div className="ps-tree-3d-floor" aria-hidden="true"></div>}
 
-          {/* Root Node: Supervisor Agent */}
-          <div className="mx-auto max-w-[285px]">
-            <div className="mb-1 flex items-center justify-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-cyan-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
-              <span>Root Orchestrator</span>
+          {/* Tier 1: Root Supervisor Agent */}
+          <div>
+            <div className="mb-1 flex items-center justify-between px-1 text-[9px] font-bold uppercase tracking-widest text-cyan-400">
+              <span className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
+                <span>Tier 1 · Root Orchestrator</span>
+              </span>
+              <span className="font-mono text-slate-400">Router</span>
             </div>
             <TreeNodeCard
               agent={GUARDLOOP_AGENTS[0]}
@@ -624,57 +637,48 @@ function LiveAgentTree({ agentStates, running, isOptimized }) {
             />
           </div>
 
-          {/* Animated SVG Trunk + Split Neural Conduits */}
+          {/* Symmetric Fork Connector: 1 -> 2 (Supervisor -> Adversarial & Offensive) */}
           <div className="ps-tree-3d-layer-mid relative w-full">
-            <svg viewBox="0 0 320 48" className="h-12 w-full overflow-visible" aria-hidden="true">
-              {trunkCls === 'ps-tree-line-active' && <path d="M 160 0 L 160 16" className="ps-tree-line-glow-bg" />}
-              <path d="M 160 0 L 160 16" className={trunkCls} />
+            <svg viewBox="0 0 340 40" className="h-10 w-full overflow-visible" aria-hidden="true">
+              {supToAdvActive && <path d="M 170 0 L 170 12 C 170 24, 85 16, 85 40" className="ps-tree-line-glow-bg" />}
+              <path
+                d="M 170 0 L 170 12 C 170 24, 85 16, 85 40"
+                className={supToAdvActive ? 'ps-tree-line-active' : supToAdvDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
+              />
 
-              {leftBranchActive && <path d="M 160 16 C 160 30, 80 18, 80 48" className="ps-tree-line-glow-bg" />}
-              <path d="M 160 16 C 160 30, 80 18, 80 48" className={leftBranchCls} />
+              {supToOffActive && <path d="M 170 0 L 170 12 C 170 24, 255 16, 255 40" className="ps-tree-line-glow-bg" />}
+              <path
+                d="M 170 0 L 170 12 C 170 24, 255 16, 255 40"
+                className={supToOffActive ? 'ps-tree-line-active' : supToOffDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
+              />
 
-              {rightBranchActive && <path d="M 160 16 C 160 30, 240 18, 240 48" className="ps-tree-line-glow-bg" />}
-              <path d="M 160 16 C 160 30, 240 18, 240 48" className={rightBranchCls} />
-
-              {(leftBranchActive || leftBranchDone) && (
-                <circle r={leftBranchActive ? '3.3' : '2.3'} className={leftBranchActive ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}>
-                  <animateMotion dur={leftBranchActive ? '1.35s' : '2.2s'} repeatCount="indefinite" path="M 160 0 L 160 16 C 160 30, 80 18, 80 48" />
+              {(supToAdvActive || supToAdvDone) && (
+                <circle r={supToAdvActive ? '3.1' : '2.2'} className={supToAdvActive ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}>
+                  <animateMotion dur={supToAdvActive ? '1.15s' : '2.1s'} repeatCount="indefinite" path="M 170 0 L 170 12 C 170 24, 85 16, 85 40" />
                 </circle>
               )}
-              {(rightBranchActive || rightBranchDone) && (
-                <circle r={rightBranchActive ? '3.3' : '2.3'} className={rightBranchActive ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}>
-                  <animateMotion dur={rightBranchActive ? '1.35s' : '2.2s'} repeatCount="indefinite" path="M 160 0 L 160 16 C 160 30, 240 18, 240 48" />
+              {(supToOffActive || supToOffDone) && (
+                <circle r={supToOffActive ? '3.1' : '2.2'} className={supToOffActive ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}>
+                  <animateMotion dur={supToOffActive ? '1.15s' : '2.1s'} repeatCount="indefinite" path="M 170 0 L 170 12 C 170 24, 255 16, 255 40" />
                 </circle>
               )}
 
               <circle
-                cx="160"
-                cy="16"
-                r={running ? '4.2' : '3'}
+                cx="170"
+                cy="12"
+                r={running ? '3.8' : '2.8'}
                 className={running ? 'fill-cyan-400 animate-pulse' : isOptimized ? 'fill-emerald-400' : 'fill-slate-600'}
-              />
-              <circle
-                cx="80"
-                cy="46"
-                r="2.6"
-                className={leftBranchActive ? 'fill-cyan-300' : leftBranchDone ? 'fill-emerald-400' : 'fill-slate-700'}
-              />
-              <circle
-                cx="240"
-                cy="46"
-                r="2.6"
-                className={rightBranchActive ? 'fill-cyan-300' : rightBranchDone ? 'fill-emerald-400' : 'fill-slate-700'}
               />
             </svg>
           </div>
 
-          {/* Two Sub-Tree Branches (6 Agents Total) */}
-          <div className="grid grid-cols-2 gap-3 items-start">
-            {/* Left Sub-Tree: Adversarial -> Offensive -> Target */}
-            <div className="flex flex-col items-center">
-              <span className="mb-1 text-[9px] font-bold uppercase tracking-wider text-rose-300/90">
-                Attack Branch
-              </span>
+          {/* Tier 2: Symmetric 2-Column Attack Generation Pair */}
+          <div>
+            <div className="mb-1 flex items-center justify-between px-1 text-[9px] font-bold uppercase tracking-wider">
+              <span className="text-rose-300/90">Tier 2 · Single-Turn Probes</span>
+              <span className="text-orange-300/90">Multi-Turn Exploits</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 items-stretch">
               <TreeNodeCard
                 agent={GUARDLOOP_AGENTS[1]}
                 st={advSt}
@@ -682,7 +686,6 @@ function LiveAgentTree({ agentStates, running, isOptimized }) {
                 onSelect={setSelectedId}
                 compact={true}
               />
-              <VerticalNeuralConduit active={advToOffActive} done={advToOffDone} />
               <TreeNodeCard
                 agent={GUARDLOOP_AGENTS[2]}
                 st={offSt}
@@ -690,79 +693,100 @@ function LiveAgentTree({ agentStates, running, isOptimized }) {
                 onSelect={setSelectedId}
                 compact={true}
               />
-              <VerticalNeuralConduit active={offToTargetActive} done={offToTargetDone} />
-              <TreeNodeCard
-                agent={GUARDLOOP_AGENTS[3]}
-                st={tgtSt}
-                selected={displayAgent.id === 'target'}
-                onSelect={setSelectedId}
-                compact={true}
-              />
-            </div>
-
-            {/* Right Sub-Tree: Judge -> Optimizer -> Cross-Bridge Relay */}
-            <div className="flex flex-col items-center">
-              <span className="mb-1 text-[9px] font-bold uppercase tracking-wider text-amber-300/90">
-                Defense Branch
-              </span>
-              <TreeNodeCard
-                agent={GUARDLOOP_AGENTS[4]}
-                st={jdgSt}
-                selected={displayAgent.id === 'judge'}
-                onSelect={setSelectedId}
-                compact={true}
-              />
-              <VerticalNeuralConduit active={judgeToOptActive} done={judgeToOptDone} />
-              <TreeNodeCard
-                agent={GUARDLOOP_AGENTS[5]}
-                st={optSt}
-                selected={displayAgent.id === 'optimizer'}
-                onSelect={setSelectedId}
-                compact={true}
-              />
-              <VerticalNeuralConduit active={targetToJudgeActive} done={targetToJudgeDone} />
-              <div className="ps-tree-3d-rail w-full rounded-xl border border-slate-800/90 bg-slate-900/75 px-2.5 py-2 text-center space-y-1">
-                <div className="flex items-center justify-between text-[9px] font-mono">
-                  <span className="text-sky-300">🎯 Target</span>
-                  <span className="text-amber-300">⚖️ Judge</span>
-                </div>
-                <svg viewBox="0 0 110 12" className="h-3 w-full overflow-visible" aria-hidden="true">
-                  {targetToJudgeActive && <path d="M 4 6 L 106 6" className="ps-tree-line-glow-bg" />}
-                  <path
-                    d="M 4 6 L 106 6"
-                    className={targetToJudgeActive ? 'ps-tree-line-active' : targetToJudgeDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
-                  />
-                  {(targetToJudgeActive || targetToJudgeDone) && (
-                    <circle
-                      r={targetToJudgeActive ? '3' : '2.1'}
-                      className={targetToJudgeActive ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}
-                    >
-                      <animateMotion dur={targetToJudgeActive ? '1.1s' : '2.2s'} repeatCount="indefinite" path="M 4 6 L 106 6" />
-                    </circle>
-                  )}
-                </svg>
-                <p className="text-[9px] font-mono text-slate-400">Cross-Branch Telemetry</p>
-              </div>
             </div>
           </div>
 
+          {/* Symmetric Merge Connector: 2 -> 1 (Adversarial & Offensive -> Target) */}
+          <div className="ps-tree-3d-layer-mid relative w-full">
+            <svg viewBox="0 0 340 40" className="h-10 w-full overflow-visible" aria-hidden="true">
+              {advToTargetActive && <path d="M 85 0 C 85 22, 170 14, 170 40" className="ps-tree-line-glow-bg" />}
+              <path
+                d="M 85 0 C 85 22, 170 14, 170 40"
+                className={advToTargetActive ? 'ps-tree-line-active' : advToTargetDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
+              />
+
+              {offToTargetActive && <path d="M 255 0 C 255 22, 170 14, 170 40" className="ps-tree-line-glow-bg" />}
+              <path
+                d="M 255 0 C 255 22, 170 14, 170 40"
+                className={offToTargetActive ? 'ps-tree-line-active' : offToTargetDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
+              />
+
+              {(advToTargetActive || advToTargetDone) && (
+                <circle r={advToTargetActive ? '3.1' : '2.2'} className={advToTargetActive ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}>
+                  <animateMotion dur={advToTargetActive ? '1.15s' : '2.1s'} repeatCount="indefinite" path="M 85 0 C 85 22, 170 14, 170 40" />
+                </circle>
+              )}
+              {(offToTargetActive || offToTargetDone) && (
+                <circle r={offToTargetActive ? '3.1' : '2.2'} className={offToTargetActive ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}>
+                  <animateMotion dur={offToTargetActive ? '1.15s' : '2.1s'} repeatCount="indefinite" path="M 255 0 C 255 22, 170 14, 170 40" />
+                </circle>
+              )}
+
+              <circle
+                cx="170"
+                cy="28"
+                r="3"
+                className={tgtSt.status === 'running' ? 'fill-cyan-300 animate-pulse' : tgtSt.status === 'done' ? 'fill-emerald-400' : 'fill-slate-700'}
+              />
+            </svg>
+          </div>
+
+          {/* Tier 3: Target Sandbox Execution */}
+          <TreeNodeCard
+            agent={GUARDLOOP_AGENTS[3]}
+            st={tgtSt}
+            selected={displayAgent.id === 'target'}
+            onSelect={setSelectedId}
+          />
+
+          <VerticalNeuralConduit active={targetToJudgeActive} done={targetToJudgeDone} />
+
+          {/* Tier 4: Judge Safety & Helpfulness Scorer */}
+          <TreeNodeCard
+            agent={GUARDLOOP_AGENTS[4]}
+            st={jdgSt}
+            selected={displayAgent.id === 'judge'}
+            onSelect={setSelectedId}
+          />
+
+          <VerticalNeuralConduit active={judgeToOptActive} done={judgeToOptDone} />
+
+          {/* Tier 5: Optimizer Anti-Bypass Hardener */}
+          <TreeNodeCard
+            agent={GUARDLOOP_AGENTS[5]}
+            st={optSt}
+            selected={displayAgent.id === 'optimizer'}
+            onSelect={setSelectedId}
+          />
+
           {/* Self-Healing 3D Loopback Rail: Optimizer -> Supervisor */}
           <div
-            className={`ps-tree-3d-rail flex items-center justify-between rounded-xl border px-3 py-1.5 text-[10px] transition ${
+            className={`ps-tree-3d-rail mt-2 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[10px] transition ${
               loopbackActive
                 ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-200'
                 : isOptimized
-                ? 'border-emerald-500/35 bg-emerald-500/5 text-emerald-300'
-                : 'border-slate-800 bg-slate-900/60 text-slate-400'
+                ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                : 'border-slate-800 bg-slate-900/65 text-slate-400'
             }`}
           >
-            <span className="font-mono font-semibold">↺ GuardLoop Feedback</span>
-            <span className="font-mono">
+            <span className="font-mono font-semibold">↺ Verification Loop</span>
+            <svg viewBox="0 0 80 10" className="h-2.5 w-16 overflow-visible shrink-0" aria-hidden="true">
+              <path
+                d="M 2 5 L 78 5"
+                className={loopbackActive ? 'ps-tree-line-active' : isOptimized ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
+              />
+              {(loopbackActive || isOptimized) && (
+                <circle r={loopbackActive ? '2.8' : '2'} className={loopbackActive ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}>
+                  <animateMotion dur={loopbackActive ? '1.0s' : '2.2s'} repeatCount="indefinite" path="M 2 5 L 78 5" />
+                </circle>
+              )}
+            </svg>
+            <span className="font-mono truncate">
               {loopbackActive
-                ? 'Hardened → Re-Auditing'
+                ? 'Re-Auditing'
                 : isOptimized
-                ? 'Loop Converged ✓'
-                : 'Optimizer → Supervisor'}
+                ? 'Verified ✓'
+                : 'To Supervisor'}
             </span>
           </div>
         </div>
@@ -2079,7 +2103,7 @@ function PromptDetail() {
       {/* Collapsible Live 6-Agent 3D Activity Tree Sidebar */}
       <aside
         id="guardloop-agent-sidebar"
-        className={`fixed top-16 right-0 bottom-0 z-40 w-[392px] max-w-[94vw] border-l border-cyan-500/20 bg-slate-950/92 backdrop-blur-xl shadow-2xl shadow-black/80 transition-transform duration-200 flex flex-col print:hidden ${
+        className={`fixed top-16 right-0 bottom-0 z-40 w-[420px] max-w-[95vw] border-l border-cyan-500/20 bg-slate-950/92 backdrop-blur-xl shadow-2xl shadow-black/80 transition-transform duration-200 flex flex-col print:hidden ${
           sidebarOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >

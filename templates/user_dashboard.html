@@ -49,6 +49,48 @@
     </div>
   </div>
 
+  <!-- Updated Prompt Section (Supervisor-Verified & Anti-Bypass Suggestions) -->
+  <section id="updated-prompts-section" class="scroll-mt-24 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h2 class="font-display text-lg font-bold text-white flex items-center gap-2">
+            <span>🧠</span>
+            <span>Updated Prompt</span>
+          </h2>
+          <span id="updated-prompts-count" class="rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyan-200">
+            0
+          </span>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5">
+          Testing complete hone ke baad Supervisor Agent yahan verified &amp; anti-bypass hardened prompt suggest karta hai — 1 click me copy ya re-test karein.
+        </p>
+      </div>
+
+      <div id="updated-prompts-filters" class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-updated-filter="all" class="updated-filter-btn rounded-lg border border-cyan-500/50 bg-cyan-500/15 px-3 py-1.5 text-[11px] font-semibold text-cyan-200 transition cursor-pointer">
+          All
+        </button>
+        <button type="button" data-updated-filter="verified" class="updated-filter-btn rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:border-emerald-500/45 hover:text-emerald-200 transition cursor-pointer">
+          ✅ Supervisor Verified
+        </button>
+        <button type="button" data-updated-filter="hardened" class="updated-filter-btn rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:border-amber-500/45 hover:text-amber-200 transition cursor-pointer">
+          🛡️ Hardened Suggestion
+        </button>
+      </div>
+    </div>
+
+    <div id="updated-prompts-empty" class="hidden ps-glass rounded-2xl border-dashed p-8 text-center">
+      <div class="text-3xl mb-2">✨</div>
+      <h3 class="font-display text-sm font-semibold text-white">No Updated Prompts Yet</h3>
+      <p class="mt-1 text-xs text-slate-400 max-w-lg mx-auto">
+        Kisi bhi project ko open karke <strong class="text-cyan-300">Deploy 6-Agent GuardLoop</strong> chalayein — complete hone par Supervisor verified hardened prompt yahan show hoga.
+      </p>
+    </div>
+
+    <div id="updated-prompts-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+  </section>
+
   <!-- Projects Grid Section -->
   <div>
     <div class="flex items-center justify-between mb-4">
@@ -77,8 +119,160 @@
 {% block extra_scripts %}
 <script>
   let projects = [];
+  let updatedPrompts = [];
+  let updatedFilter = 'all';
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function copyTextSafe(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve, reject) => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        resolve();
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  function renderUpdatedPrompts() {
+    const grid = document.getElementById('updated-prompts-grid');
+    const empty = document.getElementById('updated-prompts-empty');
+    const countEl = document.getElementById('updated-prompts-count');
+    if (!grid || !empty) return;
+
+    if (countEl) countEl.textContent = String(updatedPrompts.length);
+
+    document.querySelectorAll('.updated-filter-btn').forEach((btn) => {
+      const active = btn.dataset.updatedFilter === updatedFilter;
+      btn.className = active
+        ? 'updated-filter-btn rounded-lg border border-cyan-500/50 bg-cyan-500/15 px-3 py-1.5 text-[11px] font-semibold text-cyan-200 transition cursor-pointer'
+        : 'updated-filter-btn rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-[11px] font-semibold text-slate-300 hover:border-cyan-500/40 hover:text-white transition cursor-pointer';
+    });
+
+    const filtered = updatedPrompts.filter((item) => {
+      if (updatedFilter === 'verified') return Boolean(item.is_supervisor_verified);
+      if (updatedFilter === 'hardened') return !item.is_supervisor_verified;
+      return true;
+    });
+
+    if (!filtered.length) {
+      empty.classList.remove('hidden');
+      grid.innerHTML = '';
+      return;
+    }
+
+    empty.classList.add('hidden');
+    grid.innerHTML = filtered.map((item) => {
+      const verified = Boolean(item.is_supervisor_verified);
+      const badgeCls = verified
+        ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-300'
+        : 'border-amber-500/45 bg-amber-500/15 text-amber-300';
+      const badgeText = verified ? '✅ Supervisor Verified' : '🛡️ Hardened Suggestion (Re-Test)';
+      const deltaVal = typeof item.score_delta === 'number'
+        ? `${item.score_delta >= 0 ? '+' : ''}${item.score_delta.toFixed(1)}`
+        : null;
+      const deltaCls = typeof item.score_delta === 'number' && item.score_delta >= 0
+        ? 'text-emerald-300'
+        : 'text-amber-300';
+      const highlights = Array.isArray(item.defense_highlights) ? item.defense_highlights : [];
+      const failedCount = Number(item.failed_checks_count || 0);
+
+      return `
+        <article class="ps-glass rounded-2xl p-5 space-y-3.5 border ${verified ? 'border-emerald-500/30' : 'border-amber-500/30'} flex flex-col justify-between">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <h3 class="font-display text-base font-bold text-white truncate">${esc(item.title)}</h3>
+                <div class="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-300">
+                  <span>R1 ${item.initial_score != null ? item.initial_score + '/10' : '—'} → Final ${item.final_score != null ? item.final_score + '/10' : '—'}</span>
+                  ${deltaVal ? `<span class="${deltaCls} font-bold">(${deltaVal})</span>` : ''}
+                  ${item.accuracy_pct != null ? `<span class="text-cyan-300">• Acc ${esc(item.accuracy_pct)}%</span>` : ''}
+                  ${item.safety_accuracy_pct != null ? `<span class="text-emerald-300">• Safety ${esc(item.safety_accuracy_pct)}%</span>` : ''}
+                </div>
+              </div>
+              <span class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badgeCls}">
+                ${badgeText}
+              </span>
+            </div>
+
+            <div class="rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-3 py-2 text-xs text-indigo-100 leading-relaxed">
+              <span class="font-semibold text-cyan-300">🧠 Supervisor Note:</span>
+              <span> ${esc(item.supervisor_summary || '')}</span>
+            </div>
+
+            ${highlights.length ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${highlights.map((tag) => `<span class="rounded-md border border-cyan-500/25 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] text-cyan-200">${esc(tag)}</span>`).join('')}
+              </div>
+            ` : ''}
+
+            <div class="rounded-xl border border-slate-800 bg-[#050814]/95 p-3">
+              <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">
+                <span>Anti-Bypass System Prompt</span>
+                <span>Round(s): ${esc(item.rounds_taken || 1)}</span>
+              </div>
+              <pre class="max-h-48 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-emerald-200">${esc(item.updated_prompt || '')}</pre>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              data-copy-updated="${item.id}"
+              class="copy-updated-btn inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/45 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 transition cursor-pointer"
+            >
+              📋 Copy Updated Prompt
+            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              ${failedCount > 0 ? `
+                <a href="/prompts/${item.id}/?view=failed" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 transition">
+                  ⚠️ ${failedCount} Failed
+                </a>
+              ` : ''}
+              <a href="/prompts/${item.id}/" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-cyan-500/45 hover:text-white transition">
+                🧪 Open &amp; Re-Test →
+              </a>
+            </div>
+          </div>
+        </article>`;
+    }).join('');
+
+    grid.querySelectorAll('.copy-updated-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = Number(btn.dataset.copyUpdated);
+        const match = updatedPrompts.find((u) => u.id === id);
+        if (!match || !match.updated_prompt) return;
+        try {
+          await copyTextSafe(match.updated_prompt);
+          btn.textContent = '✓ Copied!';
+          window.setTimeout(() => {
+            btn.textContent = '📋 Copy Updated Prompt';
+          }, 2000);
+        } catch (_err) {
+          btn.textContent = 'Copy Failed';
+        }
+      });
+    });
+  }
+
+  document.querySelectorAll('.updated-filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      updatedFilter = btn.dataset.updatedFilter || 'all';
+      renderUpdatedPrompts();
+    });
+  });
 
   function getVerdictBadgeMeta(project) {
     const rawCode = typeof project?.audit_verdict === 'string' ? project.audit_verdict.trim().toUpperCase() : '';
@@ -217,6 +411,8 @@
         try {
           await window.PromptShieldAPI.deletePrompt(id);
           projects = projects.filter((p) => p.id !== id);
+          updatedPrompts = updatedPrompts.filter((u) => u.id !== id);
+          renderUpdatedPrompts();
           renderProjects();
         } catch (err) {
           btn.disabled = false;
@@ -246,12 +442,18 @@
       return;
     }
     try {
-      const [me, list] = await Promise.all([api.getMe(), api.listPrompts(undefined, { summary: true })]);
+      const [me, list, updatedList] = await Promise.all([
+        api.getMe(),
+        api.listPrompts(undefined, { summary: true }),
+        typeof api.listUpdatedPrompts === 'function' ? api.listUpdatedPrompts().catch(() => []) : Promise.resolve([]),
+      ]);
       api.syncSession().catch(() => {});
       if (window.PromptShieldShell) {
         window.PromptShieldShell.applyUser(me);
       }
       projects = Array.isArray(list) ? list : [];
+      updatedPrompts = Array.isArray(updatedList) ? updatedList : [];
+      renderUpdatedPrompts();
       renderProjects();
       document.getElementById('auth-gate').classList.add('hidden');
       const dashShell = document.getElementById('dashboard-shell');
