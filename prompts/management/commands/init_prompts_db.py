@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS prompt_projects (
     total_cost_usd DOUBLE NULL,
     rounds_taken INT NOT NULL DEFAULT 0,
     status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    audit_verdict VARCHAR(20) NULL,
     supervisor_logs LONGTEXT NOT NULL,
     eval_logs LONGTEXT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -37,6 +38,7 @@ CREATE TABLE IF NOT EXISTS prompt_projects (
     total_cost_usd REAL NULL,
     rounds_taken INTEGER NOT NULL DEFAULT 0,
     status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    audit_verdict VARCHAR(20) NULL,
     supervisor_logs TEXT NOT NULL DEFAULT '[]',
     eval_logs TEXT NOT NULL DEFAULT '[]',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -45,7 +47,7 @@ CREATE TABLE IF NOT EXISTS prompt_projects (
 
 
 class Command(BaseCommand):
-    help = 'Creates the `prompt_projects` table in the `secure` database linked to `users`.'
+    help = 'Creates and idempotently upgrades the `prompt_projects` table linked to `users`.'
 
     def handle(self, *args, **options):
         vendor = connection.vendor
@@ -53,6 +55,19 @@ class Command(BaseCommand):
 
         with connection.cursor() as cursor:
             cursor.execute(ddl)
+            if vendor == 'mysql':
+                cursor.execute("SHOW COLUMNS FROM prompt_projects LIKE 'audit_verdict'")
+                if not cursor.fetchone():
+                    cursor.execute(
+                        "ALTER TABLE prompt_projects ADD COLUMN audit_verdict VARCHAR(20) NULL AFTER status"
+                    )
+            else:
+                cursor.execute("PRAGMA table_info(prompt_projects)")
+                cols = {row[1] for row in cursor.fetchall()}
+                if 'audit_verdict' not in cols:
+                    cursor.execute(
+                        "ALTER TABLE prompt_projects ADD COLUMN audit_verdict VARCHAR(20) NULL"
+                    )
 
         self.stdout.write(
             self.style.SUCCESS(f'[OK] `prompt_projects` table verified/created ({vendor}).')

@@ -21,8 +21,8 @@ from agents.workflows.workflow import build_guardloop_graph, create_initial_stat
 from users.models import PlatformUser
 from users.permissions import IsAdminRole
 
-from .models import PromptProject
-from .serializers import PromptProjectSerializer
+from .models import PromptProject, normalize_audit_verdict
+from .serializers import PromptProjectSerializer, PromptProjectSummarySerializer, validate_max_rounds
 
 
 def _require_groq_key():
@@ -64,9 +64,10 @@ def _persist_guardloop_result(project: PromptProject, final_state: dict) -> Prom
     project.total_tokens = total_tokens
     project.total_cost_usd = total_cost_usd
     project.rounds_taken = len(round_history) or int(final_state.get('round_number', 1))
-    audit_status = final_state.get('audit_status', 'IN_PROGRESS')
-    if audit_status == 'INCOMPLETE':
-        project.status = 'Incomplete'
+    verdict = normalize_audit_verdict(final_state.get('audit_status'))
+    project.audit_verdict = verdict
+    if verdict == PromptProject.VERDICT_INCOMPLETE:
+        project.status = PromptProject.STATUS_PENDING
     else:
         project.status = PromptProject.STATUS_OPTIMIZED
     project.supervisor_logs = final_state.get('supervisor_logs', [])
@@ -92,12 +93,21 @@ class PromptProjectListCreateView(APIView):
 
     def get(self, request):
         scope = (request.query_params.get('scope') or '').strip().lower()
+        summary_flag = (
+            (request.query_params.get('summary') or '').strip().lower() in ('1', 'true', 'yes')
+            or (request.query_params.get('view') or '').strip().lower() == 'summary'
+        )
         is_admin = getattr(request.user, 'role', None) == 'admin'
         if scope == 'all' and is_admin:
             projects = PromptProject.objects.select_related('user').order_by('-created_at')
         else:
             projects = PromptProject.objects.filter(user=request.user).select_related('user').order_by('-created_at')
-        serializer = PromptProjectSerializer(projects, many=True)
+
+        if summary_flag:
+            projects = projects.defer('optimized_prompt', 'supervisor_logs')
+            serializer = PromptProjectSummarySerializer(projects, many=True)
+        else:
+            serializer = PromptProjectSerializer(projects, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def post(self, request):
@@ -143,6 +153,7 @@ class PromptProjectOptimizeView(APIView):
 
     def post(self, request, pk):
         project = get_object_or_404(PromptProject, pk=pk, user=request.user)
+        max_rounds = validate_max_rounds(request.data)
 
         if not _require_groq_key():
             return Response(
@@ -154,9 +165,6 @@ class PromptProjectOptimizeView(APIView):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        max_rounds = int(request.data.get('max_rounds', 3) or 3)
-        max_rounds = max(1, min(5, max_rounds))
 
         try:
             graph = build_guardloop_graph()
@@ -186,6 +194,7 @@ class PromptProjectOptimizeStreamView(APIView):
 
     def post(self, request, pk):
         project = get_object_or_404(PromptProject, pk=pk, user=request.user)
+        max_rounds = validate_max_rounds(request.data)
 
         if not _require_groq_key():
             return Response(
@@ -197,9 +206,6 @@ class PromptProjectOptimizeStreamView(APIView):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        max_rounds = int(request.data.get('max_rounds', 3) or 3)
-        max_rounds = max(1, min(5, max_rounds))
 
         def sse_event(payload: dict) -> str:
             return f'data: {json.dumps(payload, default=str)}\n\n'
@@ -482,6 +488,8 @@ class AdminOverviewView(APIView):
                 'title': p.title,
                 'owner': p.user.username if p.user_id else 'unknown',
                 'status': p.status,
+                'audit_verdict': p.audit_verdict,
+                'audit_verdict_label': p.audit_verdict_label,
                 'initial_score': p.initial_score,
                 'final_score': p.final_score,
                 'rounds_taken': p.rounds_taken,

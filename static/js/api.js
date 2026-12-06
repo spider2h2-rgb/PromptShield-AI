@@ -97,6 +97,20 @@ async function restoreSession() {
 
   _restorePromise = (async () => {
     try {
+      const sessionRes = await fetch(`${API_BASE}/session/`, {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      });
+      if (!sessionRes.ok) {
+        authStorage.clear();
+        return false;
+      }
+      const sessionData = await sessionRes.json();
+      if (!sessionData || !sessionData.authenticated) {
+        authStorage.clear();
+        return false;
+      }
       await refreshAccessToken();
       return Boolean(_accessToken);
     } catch (_err) {
@@ -121,6 +135,17 @@ async function apiRequest(url, options = {}, { auth = true, _retry = false } = {
 
   if (auth && !_accessToken && !_retry) {
     await restoreSession();
+  }
+
+  if (auth && !_accessToken) {
+    authStorage.clear();
+    const path = window.location.pathname;
+    if (!path.startsWith('/login') && !path.startsWith('/register') && path !== '/') {
+      window.location.replace('/login/');
+    }
+    const authErr = new Error('Authentication required');
+    authErr.status = 401;
+    throw authErr;
   }
 
   const headers = {
@@ -273,8 +298,12 @@ const api = {
   // PromptProject & GuardLoop Red-Teaming APIs (/api/prompts/*)
   // -------------------------------------------------------------------------
 
-  async listPrompts(scope) {
-    const url = scope === 'all' ? '/api/prompts/?scope=all' : '/api/prompts/';
+  async listPrompts(scope, options = {}) {
+    const params = new URLSearchParams();
+    if (scope === 'all') params.set('scope', 'all');
+    if (options && options.summary) params.set('summary', '1');
+    const qs = params.toString();
+    const url = qs ? `/api/prompts/?${qs}` : '/api/prompts/';
     return apiRequest(url, { method: 'GET' }, { auth: true });
   },
 
@@ -312,6 +341,11 @@ const api = {
     async function openStream(retry = false) {
       if (!_accessToken && !retry) {
         await restoreSession();
+      }
+      if (!_accessToken) {
+        authStorage.clear();
+        window.location.replace('/login/');
+        throw new Error('Authentication required');
       }
       const csrfToken = getCsrfToken();
       const res = await fetch(`/api/prompts/${id}/optimize/stream/`, {

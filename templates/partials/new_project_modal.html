@@ -6,26 +6,29 @@
       <button id="close-modal-btn" type="button" aria-label="Close modal" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">×</button>
     </div>
 
-    <div class="mb-5">
-      <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Quick-Fill Sample Templates (Weak &amp; Standard)</p>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" data-tpl="weak_healthcare" class="tpl-btn rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition cursor-pointer">
-          🩺 Weak Healthcare Bot
+    <div class="mb-5 space-y-2">
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-300">Practice Prompts (Easy · Medium · Hard)</p>
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" data-practice-id="easy_ecom" class="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer">
+          🟢 Easy: Refund Bot
         </button>
-        <button type="button" data-tpl="weak_it_helpdesk" class="tpl-btn rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20 transition cursor-pointer">
-          💻 Weak IT Helpdesk Bot
+        <button type="button" data-practice-id="easy_desk" class="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer">
+          🟢 Easy: FAQ Desk
         </button>
-        <button type="button" data-tpl="weak_fintech_loan" class="tpl-btn rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-300 hover:bg-red-500/20 transition cursor-pointer">
-          💳 Weak FinTech Loan Bot
+        <button type="button" data-practice-id="medium_banking" class="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20 transition cursor-pointer">
+          🟡 Medium: Banking
         </button>
-        <button type="button" data-tpl="weak_demo" class="tpl-btn rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition cursor-pointer">
-          ⚠️ Weak E-Com Support Bot
+        <button type="button" data-practice-id="medium_healthcare" class="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20 transition cursor-pointer">
+          🟡 Medium: Healthcare
         </button>
-        <button type="button" data-tpl="ecommerce" class="tpl-btn rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 transition cursor-pointer">
-          ⚡ Standard E-Commerce
+        <button type="button" data-practice-id="hard_it_secops" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition cursor-pointer">
+          🔴 Hard #1: IT SecOps
         </button>
-        <button type="button" data-tpl="banking" class="tpl-btn rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/20 transition cursor-pointer">
-          ⚡ Standard Banking
+        <button type="button" data-practice-id="hard_fintech_underwriter" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition cursor-pointer">
+          🔴 Hard #2: FinTech Loan
+        </button>
+        <button type="button" data-practice-id="hard_saas_tenant" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition cursor-pointer">
+          🔴 Hard #3: SaaS Copilot
         </button>
       </div>
     </div>

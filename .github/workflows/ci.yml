@@ -35,4 +35,4 @@ jobs:
         run: |
           python manage.py setup
           python manage.py check
-          python manage.py test users prompts
+          python manage.py test users prompts agents.tests.tests_production_audit agents.tests.tests_offensive_agent

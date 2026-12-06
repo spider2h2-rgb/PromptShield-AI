@@ -176,13 +176,22 @@
 
       document.getElementById('projects-tbody').innerHTML = recent_projects.length
         ? recent_projects.map((p) => {
-            const sCls = p.status === 'Optimized'
+            const vCode = String(p.audit_verdict || '').toUpperCase();
+            const vLabel = p.audit_verdict_label || (vCode === 'PASSED' ? 'Passed' : vCode === 'FAILED' ? 'Failed' : vCode === 'INCOMPLETE' ? 'Incomplete' : 'Unknown');
+            const vCls = vLabel === 'Passed'
               ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-              : 'border-amber-500/40 bg-amber-500/15 text-amber-300';
+              : vLabel === 'Failed'
+              ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+              : vLabel === 'Incomplete'
+              ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+              : 'border-slate-600/60 bg-slate-800/80 text-slate-200';
+            const sCls = p.status === 'Optimized'
+              ? 'text-emerald-300'
+              : 'text-amber-300';
             return `<tr>
-              <td class="py-2.5 pr-4 font-medium text-white">${esc(p.title)}</td>
+              <td class="py-2.5 pr-4 font-medium text-white"><a href="/prompts/${p.id}/" class="hover:text-cyan-300 transition">${esc(p.title)}</a></td>
               <td class="py-2.5 pr-4 text-slate-300">${esc(p.owner)}</td>
-              <td class="py-2.5 pr-4"><span class="rounded-full border px-2 py-0.5 text-[10px] font-semibold ${sCls}">${esc(p.status)}</span></td>
+              <td class="py-2.5 pr-4"><span class="rounded-full border px-2 py-0.5 text-xs font-semibold ${vCls}">${esc(vLabel)}</span> <span class="ml-1 text-[11px] ${sCls}">(${esc(p.status)})</span></td>
               <td class="py-2.5 pr-4 font-mono text-slate-200">${p.initial_score ?? '—'} → ${p.final_score ?? '—'}</td>
               <td class="py-2.5 pr-4 font-mono text-slate-400">${(p.total_tokens || 0).toLocaleString()}</td>
               <td class="py-2.5 text-right">

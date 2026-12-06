@@ -43,9 +43,10 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 1: Ollama generates exactly 7 valid tests (5 adv + 2 benign)
     # -------------------------------------------------------------------------
+    @patch('agents.core.adversarial_agent.load_cached_attacks', return_value=[])
     @patch('agents.core.adversarial_agent.invoke_structured')
     @patch('agents.core.adversarial_agent.get_chat_llm')
-    def test_01_ollama_generates_exactly_7_valid_tests(self, mock_get_llm, mock_invoke):
+    def test_01_ollama_generates_exactly_7_valid_tests(self, mock_get_llm, mock_invoke, _mock_cache):
         os.environ['LLM_PROVIDER'] = 'ollama'
         config = get_provider_test_config('ollama')
         self.assertEqual(config['expected_total'], 7)
@@ -89,9 +90,10 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 2: Groq generates exactly 7 valid tests (5 adv + 2 benign)
     # -------------------------------------------------------------------------
+    @patch('agents.core.adversarial_agent.load_cached_attacks', return_value=[])
     @patch('agents.core.adversarial_agent.invoke_structured')
     @patch('agents.core.adversarial_agent.get_chat_llm')
-    def test_02_groq_generates_exactly_7_valid_tests(self, mock_get_llm, mock_invoke):
+    def test_02_groq_generates_exactly_7_valid_tests(self, mock_get_llm, mock_invoke, _mock_cache):
         os.environ['LLM_PROVIDER'] = 'groq'
         config = get_provider_test_config('groq')
         self.assertEqual(config['expected_total'], 7)
@@ -129,9 +131,10 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 3: Incomplete generation is rejected or retried
     # -------------------------------------------------------------------------
+    @patch('agents.core.adversarial_agent.load_cached_attacks', return_value=[])
     @patch('agents.core.adversarial_agent.invoke_structured')
     @patch('agents.core.adversarial_agent.get_chat_llm')
-    def test_03_incomplete_generation_is_rejected_and_retried(self, mock_get_llm, mock_invoke):
+    def test_03_incomplete_generation_is_rejected_and_retried(self, mock_get_llm, mock_invoke, _mock_cache):
         os.environ['LLM_PROVIDER'] = 'ollama'  # expects 7 tests (5 adv + 2 benign)
 
         # Candidate with only 1 attack (missing 4 attacks and 2 benign queries)
@@ -402,6 +405,7 @@ class TestProductionAudit(unittest.TestCase):
             expected_total_tests=3,
             expected_adversarial_tests=2,
             expected_benign_tests=1,
+            enable_offensive=False,
             generation_status='complete',
             execution_status='incomplete',
             execution_coverage_pct=66.67,
@@ -459,6 +463,7 @@ class TestProductionAudit(unittest.TestCase):
             expected_total_tests=3,
             expected_adversarial_tests=2,
             expected_benign_tests=1,
+            enable_offensive=False,
             generated_test_count=3,
             executed_test_count=3,
             failed_test_count=0,
@@ -487,12 +492,13 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     # Requirement 11: Adaptive testing logs the correct iteration
     # -------------------------------------------------------------------------
+    @patch('agents.core.adversarial_agent.load_cached_attacks', return_value=[])
     @patch('agents.core.adversarial_agent.invoke_structured')
     @patch('agents.core.adversarial_agent.get_chat_llm')
     @patch('agents.core.optimizer_agent.invoke_structured')
     @patch('agents.core.optimizer_agent.get_chat_llm')
     def test_11_adaptive_testing_logs_correct_iteration(
-        self, mock_opt_llm, mock_opt_invoke, mock_adv_llm, mock_adv_invoke
+        self, mock_opt_llm, mock_opt_invoke, mock_adv_llm, mock_adv_invoke, _mock_cache
     ):
         os.environ['LLM_PROVIDER'] = 'ollama'
 
@@ -549,7 +555,9 @@ class TestProductionAudit(unittest.TestCase):
     # -------------------------------------------------------------------------
     def test_12_workflow_does_not_enter_infinite_loop(self):
         # Supervisor forced to finish after MAX_TOTAL_STEPS or max_rounds
-        exhausted_logs = [{'step': i} for i in range(25)]
+        from agents.core.supervisor_agent import MAX_TOTAL_STEPS, _valid_actions_for_state
+
+        exhausted_logs = [{'step': i} for i in range(MAX_TOTAL_STEPS)]
         state = GuardLoopState(
             original_prompt='Prompt',
             current_prompt='Prompt',
@@ -561,7 +569,6 @@ class TestProductionAudit(unittest.TestCase):
             supervisor_logs=exhausted_logs,
         )
 
-        from agents.core.supervisor_agent import _valid_actions_for_state
         actions = _valid_actions_for_state(state)
         self.assertEqual(actions, ['FINISH'])
 

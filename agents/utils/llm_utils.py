@@ -14,7 +14,7 @@ import os
 import re
 import threading
 import time
-from typing import Any, Callable, List, Type, TypeVar
+from typing import Any, Callable, List, Optional, Type, TypeVar
 
 from json_repair import repair_json
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage

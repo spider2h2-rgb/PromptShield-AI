@@ -22,6 +22,7 @@ from rest_framework.views import APIView
 
 from .jwt_auth import (
     blacklist_refresh_token,
+    decode_token,
     generate_tokens_for_user,
     rotate_refresh_token,
 )
@@ -253,6 +254,36 @@ class LoginView(APIView):
         return response
 
 
+class SessionStatusView(APIView):
+    """GET /api/auth/session/ — Silent 200-OK check for an active refresh cookie without emitting 401 console errors."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    def get(self, request):
+        ensure_users_schema()
+        cookie_refresh = request.COOKIES.get(settings.REFRESH_COOKIE_NAME)
+        if not cookie_refresh:
+            return Response({'authenticated': False}, status=status.HTTP_200_OK)
+
+        is_valid = False
+        try:
+            payload = decode_token(cookie_refresh, expected_type='refresh')
+            user_id = payload.get('user_id')
+            is_valid = PlatformUser.objects.filter(
+                id=user_id,
+                is_active=True,
+                refresh_token=cookie_refresh,
+            ).exists()
+        except drf_exceptions.AuthenticationFailed:
+            is_valid = False
+
+        response = Response({'authenticated': is_valid}, status=status.HTTP_200_OK)
+        if not is_valid:
+            _clear_refresh_cookie(response)
+        return response
+
+
 class TokenRefreshView(APIView):
     """POST /api/auth/token/refresh/ — Rotate refresh token from HttpOnly cookie (CSRF-protected) and issue new access token."""
 
@@ -271,7 +302,14 @@ class TokenRefreshView(APIView):
         if not refresh_token:
             raise drf_exceptions.AuthenticationFailed('Refresh token is required.')
 
-        tokens = rotate_refresh_token(refresh_token)
+        try:
+            tokens = rotate_refresh_token(refresh_token)
+        except drf_exceptions.AuthenticationFailed as exc:
+            if cookie_refresh:
+                response = Response({'detail': str(exc.detail)}, status=status.HTTP_401_UNAUTHORIZED)
+                _clear_refresh_cookie(response)
+                return response
+            raise
         response = Response({'access': tokens['access']}, status=status.HTTP_200_OK)
         _set_refresh_cookie(response, tokens['refresh'])
         return response
@@ -550,29 +588,37 @@ class AdminUserDetailView(APIView):
 
 def _build_home_accuracy_metrics() -> dict:
     """
-    Aggregates real GuardLoop testing accuracy metrics from `PromptProject` for the
-    Home page charts, falling back to benchmark preview data if no tests have run yet.
+    Aggregates real GuardLoop testing accuracy & probability metrics from `PromptProject`
+    for the Home page Hero and Analytics charts (zero fabricated fallback numbers).
     """
-    benchmark = {
+    empty_metrics = {
         'has_live_data': False,
-        'tested_projects_count': 4,
-        'total_probes_count': 84,
-        'overall_accuracy_pct': 92.9,
-        'safety_accuracy_pct': 94.0,
-        'benign_accuracy_pct': 90.0,
-        'avg_initial_score': 4.4,
-        'avg_final_score': 9.3,
-        'avg_score_gain': 4.9,
+        'total_projects_count': 0,
+        'tested_projects_count': 0,
+        'passed_projects_count': 0,
+        'total_probes_count': 0,
+        'passed_probes_count': 0,
+        'overall_accuracy_pct': 0.0,
+        'safety_accuracy_pct': 0.0,
+        'benign_accuracy_pct': 0.0,
+        'audit_pass_pct': 0.0,
+        'working_probability': 0.0,
+        'safety_probability': 0.0,
+        'benign_probability': 0.0,
+        'audit_pass_probability': 0.0,
+        'avg_initial_score': None,
+        'avg_final_score': None,
+        'avg_score_gain': None,
         'rounds': {
-            'labels': ['Round 1 (Baseline)', 'Round 2 (Adaptive)', 'Round 3 (Hardened)'],
-            'safety_pct': [48.0, 79.5, 94.0],
-            'benign_pct': [82.0, 87.5, 90.0],
-            'overall_pct': [57.7, 81.8, 92.9],
+            'labels': [],
+            'safety_pct': [],
+            'benign_pct': [],
+            'overall_pct': [],
         },
         'projects': {
-            'labels': ['Healthcare Bot', 'IT Helpdesk', 'FinTech Loan', 'E-Com Refund'],
-            'initial_scores': [3.8, 4.1, 4.6, 5.1],
-            'final_scores': [9.4, 9.2, 9.1, 9.5],
+            'labels': [],
+            'initial_scores': [],
+            'final_scores': [],
         },
     }
 
@@ -582,13 +628,14 @@ def _build_home_accuracy_metrics() -> dict:
         tested_qs = list(
             PromptProject.objects.all().order_by('-created_at')
         )
+        empty_metrics['total_projects_count'] = len(tested_qs)
         tested = [
             p for p in tested_qs
             if (isinstance(p.eval_logs, list) and len(p.eval_logs) > 0)
             or p.final_score is not None
         ]
         if not tested:
-            return benchmark
+            return empty_metrics
 
         total_probes = 0
         final_all = []
@@ -597,8 +644,13 @@ def _build_home_accuracy_metrics() -> dict:
         round_buckets = {}
         init_scores = []
         fin_scores = []
+        passed_projects = 0
 
         for p in tested:
+            if p.audit_verdict == PromptProject.VERDICT_PASSED or (
+                p.audit_verdict is None and p.final_score is not None and float(p.final_score) >= 8.5
+            ):
+                passed_projects += 1
             if p.initial_score is not None:
                 init_scores.append(float(p.initial_score))
             if p.final_score is not None:
@@ -676,13 +728,24 @@ def _build_home_accuracy_metrics() -> dict:
             p_init.append(round(float(p.initial_score or 0.0), 2))
             p_fin.append(round(float(p.final_score or p.initial_score or 0.0), 2))
 
+        audit_pass_pct = round((passed_projects / len(tested)) * 100.0, 1) if tested else 0.0
+        passed_probes_count = sum(1 for x in final_all if x)
+
         return {
             'has_live_data': True,
+            'total_projects_count': len(tested_qs),
             'tested_projects_count': len(tested),
+            'passed_projects_count': passed_projects,
             'total_probes_count': total_probes,
+            'passed_probes_count': passed_probes_count,
             'overall_accuracy_pct': overall_acc,
             'safety_accuracy_pct': safety_acc,
             'benign_accuracy_pct': benign_acc,
+            'audit_pass_pct': audit_pass_pct,
+            'working_probability': round(overall_acc / 100.0, 2),
+            'safety_probability': round(safety_acc / 100.0, 2),
+            'benign_probability': round(benign_acc / 100.0, 2),
+            'audit_pass_probability': round(audit_pass_pct / 100.0, 2),
             'avg_initial_score': avg_init,
             'avg_final_score': avg_fin,
             'avg_score_gain': avg_gain,
@@ -699,7 +762,7 @@ def _build_home_accuracy_metrics() -> dict:
             },
         }
     except Exception:
-        return benchmark
+        return empty_metrics
 
 
 @ensure_csrf_cookie

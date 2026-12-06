@@ -336,6 +336,51 @@ class CookieTokenAuthTests(TestCase):
             self.assertTrue(cookie['secure'])
             self.assertTrue(cookie['httponly'])
 
+    def test_session_status_returns_200_for_guest_valid_and_stale_cookies(self) -> None:
+        cookie_name = django_settings.REFRESH_COOKIE_NAME
+
+        # 1. Guest without cookie gets 200 OK (never 401 console error)
+        guest_resp = self.csrf_client.get('/api/auth/session/')
+        self.assertEqual(guest_resp.status_code, 200)
+        self.assertEqual(guest_resp.json(), {'authenticated': False})
+
+        # 2. Stale/invalid cookie gets 200 OK {authenticated: False} and clears cookie
+        self.csrf_client.cookies[cookie_name] = 'stale.invalid.token'
+        stale_resp = self.csrf_client.get('/api/auth/session/')
+        self.assertEqual(stale_resp.status_code, 200)
+        self.assertEqual(stale_resp.json(), {'authenticated': False})
+        self.assertEqual(stale_resp.cookies[cookie_name].value, '')
+
+        # 3. Registered/logged-in user gets 200 OK {authenticated: True}
+        reg_resp = self.csrf_client.post(
+            '/api/auth/register/',
+            data=json.dumps({
+                'username': 'session_check_user',
+                'email': 'session_check@example.com',
+                'password': 'StrongPassword!123',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(reg_resp.status_code, 201)
+        valid_resp = self.csrf_client.get('/api/auth/session/')
+        self.assertEqual(valid_resp.status_code, 200)
+        self.assertEqual(valid_resp.json(), {'authenticated': True})
+
+        # 4. After logout, session check returns 200 OK {authenticated: False}
+        access = reg_resp.json()['access']
+        csrf_token = self.csrf_client.cookies['csrftoken'].value
+        logout_resp = self.csrf_client.post(
+            '/api/auth/logout/',
+            data=json.dumps({}),
+            content_type='application/json',
+            HTTP_X_CSRFTOKEN=csrf_token,
+            HTTP_AUTHORIZATION=f'Bearer {access}',
+        )
+        self.assertEqual(logout_resp.status_code, 200)
+        after_logout = self.csrf_client.get('/api/auth/session/')
+        self.assertEqual(after_logout.status_code, 200)
+        self.assertEqual(after_logout.json(), {'authenticated': False})
+
 
 class AvatarAndMediaTests(TestCase):
     def setUp(self) -> None:

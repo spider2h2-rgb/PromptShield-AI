@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(191) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     role ENUM('admin', 'user') NOT NULL DEFAULT 'user',
-    single_admin_guard TINYINT(1) AS (IF(role = 'admin', 1, NULL)) PERSISTENT UNIQUE,
+    single_admin_guard TINYINT(1) AS (IF(role = 'admin', 1, NULL)) STORED UNIQUE,
     refresh_token TEXT NULL,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -86,7 +86,7 @@ class Command(BaseCommand):
                     )
                     cursor.execute(
                         "ALTER TABLE users ADD COLUMN single_admin_guard TINYINT(1) "
-                        "AS (IF(role = 'admin', 1, NULL)) PERSISTENT UNIQUE AFTER role"
+                        "AS (IF(role = 'admin', 1, NULL)) STORED UNIQUE AFTER role"
                     )
             elif vendor == 'sqlite':
                 cursor.execute(CREATE_SINGLE_ADMIN_INDEX_SQLITE)

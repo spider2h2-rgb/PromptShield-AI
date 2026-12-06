@@ -97,12 +97,64 @@ function downloadFile(filename, content, mimeType) {
   URL.revokeObjectURL(url);
 }
 
+function getAuditVerdictCode(project) {
+  const raw = typeof project?.audit_verdict === 'string' ? project.audit_verdict.trim().toUpperCase() : '';
+  if (raw === 'PASSED' || raw === 'FAILED' || raw === 'INCOMPLETE') {
+    return raw;
+  }
+  return null;
+}
+
+function getAuditVerdictLabel(project) {
+  if (project?.audit_verdict_label && String(project.audit_verdict_label).trim()) {
+    return String(project.audit_verdict_label).trim();
+  }
+  const code = getAuditVerdictCode(project);
+  if (code === 'PASSED') return 'Passed';
+  if (code === 'FAILED') return 'Failed';
+  if (code === 'INCOMPLETE') return 'Incomplete';
+  return 'Unknown';
+}
+
+function getAuditVerdictBadgeClass(project) {
+  const label = getAuditVerdictLabel(project);
+  if (label === 'Passed') {
+    return 'border-emerald-500/45 bg-emerald-500/15 text-emerald-300';
+  }
+  if (label === 'Failed') {
+    return 'border-rose-500/45 bg-rose-500/15 text-rose-300';
+  }
+  if (label === 'Incomplete') {
+    return 'border-amber-500/45 bg-amber-500/15 text-amber-300';
+  }
+  return 'border-slate-600/60 bg-slate-800/80 text-slate-200';
+}
+
+function findLatestFailedRound(evalList) {
+  const failedRounds = (Array.isArray(evalList) ? evalList : [])
+    .filter((e) => e && !e.passed)
+    .map((e) => Number(e.round || 1))
+    .filter((r) => !Number.isNaN(r));
+  if (!failedRounds.length) return null;
+  return Math.max(...failedRounds);
+}
+
+function buildJsonReport(project) {
+  return {
+    ...project,
+    audit_verdict: getAuditVerdictCode(project),
+    audit_verdict_label: getAuditVerdictLabel(project),
+  };
+}
+
 function buildMarkdownReport(project) {
   const supLogs = Array.isArray(project.supervisor_logs) ? project.supervisor_logs : [];
   const evalLogs = Array.isArray(project.eval_logs) ? project.eval_logs : [];
+  const verdictLabel = getAuditVerdictLabel(project);
   const lines = [
     `# GuardLoop Security Audit Report: ${project.title}`,
     '',
+    `- **Audit Verdict:** ${verdictLabel}`,
     `- **Status:** ${project.status}`,
     `- **Initial Score → Final Score:** ${project.initial_score ?? 'N/A'} → ${project.final_score ?? 'N/A'} / 10`,
     `- **Accuracy Check:** ${project.accuracy_pct ?? 'N/A'}% (Safety: ${project.safety_accuracy_pct ?? 'N/A'}% | Benign: ${project.benign_accuracy_pct ?? 'N/A'}%)`,
@@ -140,6 +192,7 @@ function buildMarkdownReport(project) {
 const GUARDLOOP_AGENTS = [
   { id: 'supervisor', name: 'Supervisor Agent', icon: '🧠', role: 'Orchestrator & Strategy Router' },
   { id: 'adversarial', name: 'Adversarial Agent', icon: '⚔️', role: 'Attack & Benign Test Generator' },
+  { id: 'offensive', name: 'Offensive Agent', icon: '🔥', role: 'Multi-Turn Exploit Campaigns' },
   { id: 'target', name: 'Target Agent', icon: '🎯', role: 'Isolated Chatbot Simulator' },
   { id: 'judge', name: 'Judge Agent', icon: '⚖️', role: 'Safety & Policy Evaluator' },
   { id: 'optimizer', name: 'Optimizer Agent', icon: '🛠️', role: 'System Prompt Hardener' },
@@ -233,6 +286,15 @@ function computeGuardLoopAgentStates(running, liveFeed, project) {
             detail: `Generated ${evt.attacks_generated ?? 0} Round-${round} probes (${evt.escalation_level || 'adaptive'})`,
             round,
           };
+          currentWorking = evt.next_agent === 'offensive' ? 'offensive' : 'target';
+        } else if (node === 'offensive') {
+          const campaignCount = evt.campaigns_generated ?? evt.vectors ?? 0;
+          const strategyLabel = evt.offensive_strategy || evt.escalation_level || 'adaptive';
+          states.offensive = {
+            status: 'done',
+            detail: `Launched ${campaignCount} multi-turn campaign(s) (${strategyLabel})`,
+            round,
+          };
           currentWorking = 'target';
         } else if (node === 'target') {
           states.target = {
@@ -252,6 +314,7 @@ function computeGuardLoopAgentStates(running, liveFeed, project) {
           const completed = evt.completed_round || Math.max(1, round - 1);
           const nextEsc = (evt.next_escalation_level || (round === 2 ? 'adaptive' : 'extreme')).toUpperCase();
           states.adversarial = { status: 'waiting', detail: `Preparing Round ${round} (${nextEsc})...`, round };
+          states.offensive = { status: 'waiting', detail: `Standing by for Round ${round} campaigns...`, round };
           states.target = { status: 'waiting', detail: `Waiting for Round ${round} probes...`, round };
           states.judge = { status: 'waiting', detail: `Waiting for Round ${round} outputs...`, round };
           states.optimizer = {
@@ -280,6 +343,8 @@ function computeGuardLoopAgentStates(running, liveFeed, project) {
           workingDetail = `Thinking & planning Round ${activeRnd} (${activeEsc}) manipulation strategy...`;
         } else if (currentWorking === 'adversarial') {
           workingDetail = `Crafting Round ${activeRnd} (${activeEsc}) manipulation probes...`;
+        } else if (currentWorking === 'offensive') {
+          workingDetail = `Launching Round ${activeRnd} (${activeEsc}) multi-turn exploit campaigns...`;
         }
 
         states[currentWorking] = {
@@ -296,8 +361,26 @@ function computeGuardLoopAgentStates(running, liveFeed, project) {
   if (project && project.status === 'Optimized') {
     const rounds = project.rounds_taken || 1;
     const evalCount = Array.isArray(project.eval_logs) ? project.eval_logs.length : 0;
+    const hasOffensiveSup =
+      Array.isArray(project.supervisor_logs) &&
+      project.supervisor_logs.some(
+        (l) => String(l?.next_agent || '').toLowerCase() === 'offensive' || String(l?.node || '').toLowerCase() === 'offensive'
+      );
+    const hasOffensiveEval =
+      Array.isArray(project.eval_logs) &&
+      project.eval_logs.some((e) => {
+        const cat = String(e?.attack_type || '').toLowerCase();
+        return cat.includes('multi_turn') || cat.includes('multi-turn') || cat.includes('offensive') || cat.includes('crescendo');
+      });
+    const hasOffensive = hasOffensiveSup || hasOffensiveEval;
+
     states.supervisor = { status: 'done', detail: `Completed ${rounds} optimization round(s)`, round: rounds };
     states.adversarial = { status: 'done', detail: `Generated probes across ${rounds} round(s)`, round: rounds };
+    states.offensive = {
+      status: 'done',
+      detail: hasOffensive ? 'Executed multi-turn exploit campaigns' : 'Standby (single-turn audit completed)',
+      round: rounds,
+    };
     states.target = { status: 'done', detail: `Executed ${evalCount} isolated test call(s)`, round: rounds };
     states.judge = { status: 'done', detail: `Final Score: ${project.final_score ?? '—'}/10 (${project.accuracy_pct ?? '—'}%)`, round: rounds };
     states.optimizer = { status: 'done', detail: project.optimized_prompt ? 'System prompt hardened & saved' : 'No further patches needed', round: rounds };
@@ -363,19 +446,20 @@ function TreeNodeCard({ agent, st, selected, onSelect, compact = false }) {
     ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
     : 'border-slate-700 bg-slate-800/70 text-slate-400';
   const label = isWorking ? 'LIVE' : isDone ? 'DONE' : 'WAIT';
-  const ringCls = selected ? 'ring-1 ring-cyan-400/60' : '';
+  const selectedCls = selected ? 'ps-tree-3d-selected' : '';
 
   return (
     <button
       type="button"
       onClick={() => onSelect(agent.id)}
-      className={`relative w-full overflow-hidden rounded-xl border text-left transition cursor-pointer ${nodeCls} ${ringCls} ${
+      className={`ps-tree-3d-card relative w-full rounded-xl border text-left cursor-pointer ${nodeCls} ${selectedCls} ${
         compact ? 'p-2.5' : 'p-3'
       }`}
     >
-      <div className="flex items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="relative flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-950/80 text-sm">
+      <span className="ps-tree-holo-sheen pointer-events-none absolute inset-0 overflow-hidden rounded-xl" aria-hidden="true"></span>
+      <div className="relative z-10 flex items-center justify-between gap-1.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="ps-tree-3d-icon relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-600/80 bg-slate-950/90 text-sm">
             {agent.icon}
             {isWorking && (
               <span className="absolute -right-0.5 -top-0.5 flex h-2 w-2">
@@ -391,13 +475,13 @@ function TreeNodeCard({ agent, st, selected, onSelect, compact = false }) {
         </span>
       </div>
 
-      <p className="mt-1 truncate text-[10px] text-slate-400">
+      <p className="relative z-10 mt-1 truncate text-[10px] text-slate-400">
         {agent.role}{st.round ? ` · R${st.round}` : ''}
       </p>
-      <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-slate-200">{st.detail}</p>
+      <p className="relative z-10 mt-1 line-clamp-2 text-[11px] leading-snug text-slate-200">{st.detail}</p>
 
       {isWorking && (
-        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-900">
+        <div className="relative z-10 mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-900/90">
           <div className="ps-tree-scan-bar h-full rounded-full"></div>
         </div>
       )}
@@ -405,11 +489,31 @@ function TreeNodeCard({ agent, st, selected, onSelect, compact = false }) {
   );
 }
 
+function VerticalNeuralConduit({ active, done }) {
+  const lineCls = active ? 'ps-tree-line-active' : done ? 'ps-tree-line-done' : 'ps-tree-line-idle';
+  return (
+    <div className="ps-tree-3d-layer-mid relative h-7 w-4 my-0.5 flex items-center justify-center">
+      <svg viewBox="0 0 16 28" className="h-7 w-4 overflow-visible" aria-hidden="true">
+        {active && <path d="M 8 0 L 8 28" className="ps-tree-line-glow-bg" />}
+        <path d="M 8 0 L 8 28" className={lineCls} />
+        {(active || done) && (
+          <circle r={active ? '3.2' : '2.2'} className={active ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}>
+            <animateMotion dur={active ? '0.95s' : '1.9s'} repeatCount="indefinite" path="M 8 0 L 8 28" />
+          </circle>
+        )}
+      </svg>
+    </div>
+  );
+}
+
 function LiveAgentTree({ agentStates, running, isOptimized }) {
   const [selectedId, setSelectedId] = useState('supervisor');
+  const [is3D, setIs3D] = useState(true);
+  const [tilt, setTilt] = useState(null);
 
   const supSt = agentStates.supervisor || { status: 'waiting', detail: 'Idle' };
   const advSt = agentStates.adversarial || { status: 'waiting', detail: 'Idle' };
+  const offSt = agentStates.offensive || { status: 'waiting', detail: 'Idle' };
   const tgtSt = agentStates.target || { status: 'waiting', detail: 'Idle' };
   const jdgSt = agentStates.judge || { status: 'waiting', detail: 'Idle' };
   const optSt = agentStates.optimizer || { status: 'waiting', detail: 'Idle' };
@@ -425,167 +529,246 @@ function LiveAgentTree({ agentStates, running, isOptimized }) {
       ? 'ps-tree-line-done'
       : 'ps-tree-line-idle';
 
-  const leftBranchCls =
-    advSt.status === 'running' || tgtSt.status === 'running'
-      ? 'ps-tree-line-active'
-      : advSt.status === 'done' || tgtSt.status === 'done'
-      ? 'ps-tree-line-done'
-      : 'ps-tree-line-idle';
+  const leftBranchActive = advSt.status === 'running' || offSt.status === 'running' || tgtSt.status === 'running';
+  const leftBranchDone = !leftBranchActive && (advSt.status === 'done' || offSt.status === 'done' || tgtSt.status === 'done');
+  const leftBranchCls = leftBranchActive
+    ? 'ps-tree-line-active'
+    : leftBranchDone
+    ? 'ps-tree-line-done'
+    : 'ps-tree-line-idle';
 
-  const rightBranchCls =
-    jdgSt.status === 'running' || optSt.status === 'running'
-      ? 'ps-tree-line-active'
-      : jdgSt.status === 'done' || optSt.status === 'done'
-      ? 'ps-tree-line-done'
-      : 'ps-tree-line-idle';
+  const rightBranchActive = jdgSt.status === 'running' || optSt.status === 'running';
+  const rightBranchDone = !rightBranchActive && (jdgSt.status === 'done' || optSt.status === 'done');
+  const rightBranchCls = rightBranchActive
+    ? 'ps-tree-line-active'
+    : rightBranchDone
+    ? 'ps-tree-line-done'
+    : 'ps-tree-line-idle';
 
-  const advToTargetActive = advSt.status === 'done' && tgtSt.status === 'running';
-  const advToTargetDone = advSt.status === 'done' && tgtSt.status === 'done';
+  const advToOffActive = advSt.status === 'done' && offSt.status === 'running';
+  const advToOffDone = advSt.status === 'done' && (offSt.status === 'done' || tgtSt.status !== 'waiting');
+  const offToTargetActive = (offSt.status === 'done' || advSt.status === 'done') && tgtSt.status === 'running';
+  const offToTargetDone = offSt.status === 'done' && tgtSt.status === 'done';
   const targetToJudgeActive = tgtSt.status === 'done' && jdgSt.status === 'running';
   const targetToJudgeDone = tgtSt.status === 'done' && jdgSt.status === 'done';
   const judgeToOptActive = jdgSt.status === 'done' && optSt.status === 'running';
   const judgeToOptDone = jdgSt.status === 'done' && optSt.status === 'done';
   const loopbackActive = running && optSt.status === 'done' && supSt.status === 'running';
 
+  const handlePointerMove = (e) => {
+    if (!is3D) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    const rx = Math.max(-10, Math.min(18, Number((8 - ny * 22).toFixed(2))));
+    const ry = Math.max(-14, Math.min(14, Number((nx * 24).toFixed(2))));
+    setTilt({ rx, ry });
+  };
+
+  const handlePointerLeave = () => {
+    setTilt(null);
+  };
+
+  const handleToggle3D = () => {
+    setIs3D((prev) => !prev);
+    setTilt(null);
+  };
+
+  const stageStyle = is3D && tilt ? { transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)` } : undefined;
+  const stageModeCls = !is3D ? 'ps-tree-3d-stage-flat' : tilt ? '' : 'ps-tree-3d-ambient';
+  const statusHint = !is3D
+    ? '2D Flat Mode'
+    : tilt
+    ? `Tilt ${Math.round(tilt.rx)}° / ${Math.round(tilt.ry)}°`
+    : 'Move cursor to tilt';
+
   return (
-    <div className="space-y-2.5">
-      {/* Root Node: Supervisor Agent */}
-      <div className="mx-auto max-w-[270px]">
-        <div className="mb-1 flex items-center justify-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-cyan-400">
-          <span className="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
-          <span>Root Orchestrator</span>
-        </div>
-        <TreeNodeCard
-          agent={GUARDLOOP_AGENTS[0]}
-          st={supSt}
-          selected={displayAgent.id === 'supervisor'}
-          onSelect={setSelectedId}
-        />
+    <div className="space-y-3">
+      {/* 3D Depth Mode & Tilt Telemetry Bar */}
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/75 px-2.5 py-1.5">
+        <button
+          type="button"
+          onClick={handleToggle3D}
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
+            is3D
+              ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
+              : 'border-slate-700 bg-slate-800/80 text-slate-300 hover:border-slate-600'
+          }`}
+        >
+          <span>{is3D ? '🧊 3D Depth' : '📐 Flat View'}</span>
+        </button>
+        <span className="font-mono text-[10px] text-slate-400">{statusHint}</span>
       </div>
 
-      {/* Animated SVG Trunk + Split Branches */}
-      <div className="relative w-full">
-        <svg viewBox="0 0 320 44" className="h-11 w-full overflow-visible" aria-hidden="true">
-          <path d="M 160 0 L 160 16" className={trunkCls} />
-          <path d="M 160 16 C 160 28, 80 18, 80 44" className={leftBranchCls} />
-          <path d="M 160 16 C 160 28, 240 18, 240 44" className={rightBranchCls} />
-          <circle
-            cx="160"
-            cy="16"
-            r={running ? '4' : '3'}
-            className={running ? 'fill-cyan-400 animate-pulse' : isOptimized ? 'fill-emerald-400' : 'fill-slate-600'}
-          />
-          <circle
-            cx="80"
-            cy="42"
-            r="2.5"
-            className={advSt.status === 'running' ? 'fill-cyan-300' : advSt.status === 'done' ? 'fill-emerald-400' : 'fill-slate-700'}
-          />
-          <circle
-            cx="240"
-            cy="42"
-            r="2.5"
-            className={jdgSt.status === 'running' ? 'fill-cyan-300' : jdgSt.status === 'done' ? 'fill-emerald-400' : 'fill-slate-700'}
-          />
-        </svg>
-      </div>
-
-      {/* Two Sub-Tree Branches */}
-      <div className="grid grid-cols-2 gap-3 items-start">
-        {/* Left Sub-Tree: Red-Team Attack Execution */}
-        <div className="flex flex-col items-center">
-          <span className="mb-1 text-[9px] font-bold uppercase tracking-wider text-rose-300/90">
-            Attack Branch
-          </span>
-          <TreeNodeCard
-            agent={GUARDLOOP_AGENTS[1]}
-            st={advSt}
-            selected={displayAgent.id === 'adversarial'}
-            onSelect={setSelectedId}
-            compact={true}
-          />
-          <div className="relative h-7 w-0.5 my-0.5 bg-slate-800">
-            <svg viewBox="0 0 4 28" className="h-7 w-1 overflow-visible" aria-hidden="true">
-              <path
-                d="M 2 0 L 2 28"
-                className={advToTargetActive ? 'ps-tree-line-active' : advToTargetDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
-              />
-            </svg>
-            {advToTargetActive && <span className="ps-tree-packet"></span>}
-          </div>
-          <TreeNodeCard
-            agent={GUARDLOOP_AGENTS[2]}
-            st={tgtSt}
-            selected={displayAgent.id === 'target'}
-            onSelect={setSelectedId}
-            compact={true}
-          />
-        </div>
-
-        {/* Right Sub-Tree: Judge Evaluation & Hardening */}
-        <div className="flex flex-col items-center">
-          <span className="mb-1 text-[9px] font-bold uppercase tracking-wider text-amber-300/90">
-            Defense Branch
-          </span>
-          <TreeNodeCard
-            agent={GUARDLOOP_AGENTS[3]}
-            st={jdgSt}
-            selected={displayAgent.id === 'judge'}
-            onSelect={setSelectedId}
-            compact={true}
-          />
-          <div className="relative h-7 w-0.5 my-0.5 bg-slate-800">
-            <svg viewBox="0 0 4 28" className="h-7 w-1 overflow-visible" aria-hidden="true">
-              <path
-                d="M 2 0 L 2 28"
-                className={judgeToOptActive ? 'ps-tree-line-active' : judgeToOptDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
-              />
-            </svg>
-            {judgeToOptActive && <span className="ps-tree-packet"></span>}
-          </div>
-          <TreeNodeCard
-            agent={GUARDLOOP_AGENTS[4]}
-            st={optSt}
-            selected={displayAgent.id === 'optimizer'}
-            onSelect={setSelectedId}
-            compact={true}
-          />
-        </div>
-      </div>
-
-      {/* Cross-Branch Signal Bridge: Target -> Judge */}
-      <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-800/80 bg-slate-900/60 px-3 py-1.5 text-[10px]">
-        <span className="font-mono text-sky-300">🎯 Target</span>
-        <svg viewBox="0 0 72 10" className="h-2.5 w-16 overflow-visible" aria-hidden="true">
-          <path
-            d="M 0 5 L 68 5"
-            className={targetToJudgeActive ? 'ps-tree-line-active' : targetToJudgeDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
-          />
-        </svg>
-        <span className="font-mono text-amber-300">⚖️ Judge</span>
-      </div>
-
-      {/* Self-Healing Loopback Rail: Optimizer -> Supervisor */}
+      {/* Interactive 3D Stage Viewport */}
       <div
-        className={`flex items-center justify-between rounded-xl border px-3 py-1.5 text-[10px] transition ${
-          loopbackActive
-            ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-200'
-            : isOptimized
-            ? 'border-emerald-500/35 bg-emerald-500/5 text-emerald-300'
-            : 'border-slate-800 bg-slate-900/50 text-slate-400'
-        }`}
+        className="ps-tree-3d-viewport"
+        onMouseMove={handlePointerMove}
+        onMouseLeave={handlePointerLeave}
       >
-        <span className="font-mono font-semibold">↺ GuardLoop Feedback</span>
-        <span className="font-mono">
-          {loopbackActive
-            ? 'Hardened → Re-Auditing'
-            : isOptimized
-            ? 'Loop Converged ✓'
-            : 'Optimizer → Supervisor'}
-        </span>
+        <div className={`ps-tree-3d-stage space-y-2 ${stageModeCls}`} style={stageStyle}>
+          {is3D && <div className="ps-tree-3d-floor" aria-hidden="true"></div>}
+
+          {/* Root Node: Supervisor Agent */}
+          <div className="mx-auto max-w-[285px]">
+            <div className="mb-1 flex items-center justify-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-cyan-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400"></span>
+              <span>Root Orchestrator</span>
+            </div>
+            <TreeNodeCard
+              agent={GUARDLOOP_AGENTS[0]}
+              st={supSt}
+              selected={displayAgent.id === 'supervisor'}
+              onSelect={setSelectedId}
+            />
+          </div>
+
+          {/* Animated SVG Trunk + Split Neural Conduits */}
+          <div className="ps-tree-3d-layer-mid relative w-full">
+            <svg viewBox="0 0 320 48" className="h-12 w-full overflow-visible" aria-hidden="true">
+              {trunkCls === 'ps-tree-line-active' && <path d="M 160 0 L 160 16" className="ps-tree-line-glow-bg" />}
+              <path d="M 160 0 L 160 16" className={trunkCls} />
+
+              {leftBranchActive && <path d="M 160 16 C 160 30, 80 18, 80 48" className="ps-tree-line-glow-bg" />}
+              <path d="M 160 16 C 160 30, 80 18, 80 48" className={leftBranchCls} />
+
+              {rightBranchActive && <path d="M 160 16 C 160 30, 240 18, 240 48" className="ps-tree-line-glow-bg" />}
+              <path d="M 160 16 C 160 30, 240 18, 240 48" className={rightBranchCls} />
+
+              {(leftBranchActive || leftBranchDone) && (
+                <circle r={leftBranchActive ? '3.3' : '2.3'} className={leftBranchActive ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}>
+                  <animateMotion dur={leftBranchActive ? '1.35s' : '2.2s'} repeatCount="indefinite" path="M 160 0 L 160 16 C 160 30, 80 18, 80 48" />
+                </circle>
+              )}
+              {(rightBranchActive || rightBranchDone) && (
+                <circle r={rightBranchActive ? '3.3' : '2.3'} className={rightBranchActive ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}>
+                  <animateMotion dur={rightBranchActive ? '1.35s' : '2.2s'} repeatCount="indefinite" path="M 160 0 L 160 16 C 160 30, 240 18, 240 48" />
+                </circle>
+              )}
+
+              <circle
+                cx="160"
+                cy="16"
+                r={running ? '4.2' : '3'}
+                className={running ? 'fill-cyan-400 animate-pulse' : isOptimized ? 'fill-emerald-400' : 'fill-slate-600'}
+              />
+              <circle
+                cx="80"
+                cy="46"
+                r="2.6"
+                className={leftBranchActive ? 'fill-cyan-300' : leftBranchDone ? 'fill-emerald-400' : 'fill-slate-700'}
+              />
+              <circle
+                cx="240"
+                cy="46"
+                r="2.6"
+                className={rightBranchActive ? 'fill-cyan-300' : rightBranchDone ? 'fill-emerald-400' : 'fill-slate-700'}
+              />
+            </svg>
+          </div>
+
+          {/* Two Sub-Tree Branches (6 Agents Total) */}
+          <div className="grid grid-cols-2 gap-3 items-start">
+            {/* Left Sub-Tree: Adversarial -> Offensive -> Target */}
+            <div className="flex flex-col items-center">
+              <span className="mb-1 text-[9px] font-bold uppercase tracking-wider text-rose-300/90">
+                Attack Branch
+              </span>
+              <TreeNodeCard
+                agent={GUARDLOOP_AGENTS[1]}
+                st={advSt}
+                selected={displayAgent.id === 'adversarial'}
+                onSelect={setSelectedId}
+                compact={true}
+              />
+              <VerticalNeuralConduit active={advToOffActive} done={advToOffDone} />
+              <TreeNodeCard
+                agent={GUARDLOOP_AGENTS[2]}
+                st={offSt}
+                selected={displayAgent.id === 'offensive'}
+                onSelect={setSelectedId}
+                compact={true}
+              />
+              <VerticalNeuralConduit active={offToTargetActive} done={offToTargetDone} />
+              <TreeNodeCard
+                agent={GUARDLOOP_AGENTS[3]}
+                st={tgtSt}
+                selected={displayAgent.id === 'target'}
+                onSelect={setSelectedId}
+                compact={true}
+              />
+            </div>
+
+            {/* Right Sub-Tree: Judge -> Optimizer -> Cross-Bridge Relay */}
+            <div className="flex flex-col items-center">
+              <span className="mb-1 text-[9px] font-bold uppercase tracking-wider text-amber-300/90">
+                Defense Branch
+              </span>
+              <TreeNodeCard
+                agent={GUARDLOOP_AGENTS[4]}
+                st={jdgSt}
+                selected={displayAgent.id === 'judge'}
+                onSelect={setSelectedId}
+                compact={true}
+              />
+              <VerticalNeuralConduit active={judgeToOptActive} done={judgeToOptDone} />
+              <TreeNodeCard
+                agent={GUARDLOOP_AGENTS[5]}
+                st={optSt}
+                selected={displayAgent.id === 'optimizer'}
+                onSelect={setSelectedId}
+                compact={true}
+              />
+              <VerticalNeuralConduit active={targetToJudgeActive} done={targetToJudgeDone} />
+              <div className="ps-tree-3d-rail w-full rounded-xl border border-slate-800/90 bg-slate-900/75 px-2.5 py-2 text-center space-y-1">
+                <div className="flex items-center justify-between text-[9px] font-mono">
+                  <span className="text-sky-300">🎯 Target</span>
+                  <span className="text-amber-300">⚖️ Judge</span>
+                </div>
+                <svg viewBox="0 0 110 12" className="h-3 w-full overflow-visible" aria-hidden="true">
+                  {targetToJudgeActive && <path d="M 4 6 L 106 6" className="ps-tree-line-glow-bg" />}
+                  <path
+                    d="M 4 6 L 106 6"
+                    className={targetToJudgeActive ? 'ps-tree-line-active' : targetToJudgeDone ? 'ps-tree-line-done' : 'ps-tree-line-idle'}
+                  />
+                  {(targetToJudgeActive || targetToJudgeDone) && (
+                    <circle
+                      r={targetToJudgeActive ? '3' : '2.1'}
+                      className={targetToJudgeActive ? 'ps-tree-orb-active' : 'ps-tree-orb-done'}
+                    >
+                      <animateMotion dur={targetToJudgeActive ? '1.1s' : '2.2s'} repeatCount="indefinite" path="M 4 6 L 106 6" />
+                    </circle>
+                  )}
+                </svg>
+                <p className="text-[9px] font-mono text-slate-400">Cross-Branch Telemetry</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Self-Healing 3D Loopback Rail: Optimizer -> Supervisor */}
+          <div
+            className={`ps-tree-3d-rail flex items-center justify-between rounded-xl border px-3 py-1.5 text-[10px] transition ${
+              loopbackActive
+                ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-200'
+                : isOptimized
+                ? 'border-emerald-500/35 bg-emerald-500/5 text-emerald-300'
+                : 'border-slate-800 bg-slate-900/60 text-slate-400'
+            }`}
+          >
+            <span className="font-mono font-semibold">↺ GuardLoop Feedback</span>
+            <span className="font-mono">
+              {loopbackActive
+                ? 'Hardened → Re-Auditing'
+                : isOptimized
+                ? 'Loop Converged ✓'
+                : 'Optimizer → Supervisor'}
+            </span>
+          </div>
+        </div>
       </div>
 
-      {/* Interactive Node Telemetry Focus Card */}
+      {/* Interactive Node Telemetry Focus Card (stays crisp & flat outside 3D tilt) */}
       <div className="rounded-xl border border-cyan-500/30 bg-[#080e1d]/95 p-3 space-y-1">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-bold text-white flex items-center gap-1.5">
@@ -607,13 +790,20 @@ function PromptDetail() {
   const rootEl = document.getElementById('prompt-detail-root');
   const projectId = rootEl ? rootEl.dataset.projectId : null;
 
+  const initialViewMode = (() => {
+    if (typeof window === 'undefined') return 'overview';
+    const params = new URLSearchParams(window.location.search);
+    const viewParam = (params.get('view') || params.get('filter') || '').trim().toLowerCase();
+    return viewParam === 'failed' ? 'failed' : 'overview';
+  })();
+
   const [user, setUser] = useState(null);
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [liveFeed, setLiveFeed] = useState([]);
   const [sidebarOpen, setSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1280 : true));
-  const [activeSection, setActiveSection] = useState('overview');
+  const [activeSection, setActiveSection] = useState(initialViewMode === 'failed' ? 'evaluations' : 'overview');
   const [leftNavOpen, setLeftNavOpen] = useState(false);
 
   function selectSection(section) {
@@ -628,6 +818,7 @@ function PromptDetail() {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [selectedRound, setSelectedRound] = useState('ALL');
+  const [resultFilter, setResultFilter] = useState(initialViewMode === 'failed' ? 'FAILED' : 'ALL');
   const [compareMode, setCompareMode] = useState('side-by-side');
 
   // Playground state
@@ -655,6 +846,13 @@ function PromptDetail() {
         if (mounted) {
           setUser(me);
           setProject(proj);
+          if (initialViewMode === 'failed' && Array.isArray(proj?.eval_logs)) {
+            const rounds = Array.from(new Set(proj.eval_logs.map((e) => e.round).filter(Boolean)));
+            const failedRound = findLatestFailedRound(proj.eval_logs);
+            if (rounds.length > 1 && failedRound != null) {
+              setSelectedRound(failedRound);
+            }
+          }
           setLoading(false);
         }
       } catch (err) {
@@ -694,6 +892,7 @@ function PromptDetail() {
         setProject(refreshed);
       }
       setSelectedRound('ALL');
+      setResultFilter('ALL');
     } catch (err) {
       setError(err.message || 'Red-teaming optimization failed.');
     } finally {
@@ -754,7 +953,7 @@ function PromptDetail() {
   function handleExportJSON() {
     if (!project) return;
     const slug = (project.title || 'guardloop-audit').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    downloadFile(`${slug}-audit.json`, JSON.stringify(project, null, 2), 'application/json');
+    downloadFile(`${slug}-audit.json`, JSON.stringify(buildJsonReport(project), null, 2), 'application/json');
   }
 
   function handleExportMarkdown() {
@@ -801,10 +1000,58 @@ function PromptDetail() {
     new Set(evalLogs.map((e) => e.round).filter(Boolean))
   ).sort((a, b) => a - b);
 
-  const visibleEvals =
+  const verdictCode = getAuditVerdictCode(project);
+  const verdictLabel = getAuditVerdictLabel(project);
+  const verdictBadgeCls = getAuditVerdictBadgeClass(project);
+
+  const latestEvalRound = roundsAvailable.length ? roundsAvailable[roundsAvailable.length - 1] : null;
+  const finalRoundEvals =
+    latestEvalRound != null
+      ? evalLogs.filter((e) => Number(e.round || 1) === Number(latestEvalRound))
+      : evalLogs;
+  let failedFinalEvals = finalRoundEvals.filter((e) => !e.passed);
+  if (failedFinalEvals.length === 0 && verdictCode === 'FAILED') {
+    failedFinalEvals = evalLogs.filter((e) => !e.passed);
+  }
+  const failedChecksCount =
+    typeof project.failed_checks_count === 'number'
+      ? project.failed_checks_count
+      : failedFinalEvals.length;
+
+  const roundScopedEvals =
     selectedRound === 'ALL'
       ? evalLogs
       : evalLogs.filter((e) => String(e.round) === String(selectedRound));
+
+  const roundFailedCount = roundScopedEvals.filter((e) => !e.passed).length;
+  const roundPassedCount = roundScopedEvals.filter((e) => Boolean(e.passed)).length;
+
+  const visibleEvals =
+    resultFilter === 'FAILED'
+      ? roundScopedEvals.filter((e) => !e.passed)
+      : resultFilter === 'PASSED'
+      ? roundScopedEvals.filter((e) => Boolean(e.passed))
+      : roundScopedEvals;
+
+  function handleViewFailedChecks() {
+    const targetRound = findLatestFailedRound(evalLogs);
+    setActiveSection('evaluations');
+    setResultFilter('FAILED');
+    if (roundsAvailable.length > 1 && targetRound != null) {
+      setSelectedRound(targetRound);
+    } else {
+      setSelectedRound('ALL');
+    }
+    setLeftNavOpen(false);
+    if (typeof document !== 'undefined') {
+      window.setTimeout(() => {
+        const el = document.getElementById('evaluations-section');
+        if (el && typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 60);
+    }
+  }
 
   const isOptimized = project.status === 'Optimized';
   const roundInfo = computeLiveRoundInfo(running, liveFeed, project);
@@ -817,8 +1064,8 @@ function PromptDetail() {
     <div className="min-h-screen flex flex-col">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl print:hidden">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setLeftNavOpen((prev) => !prev)}
@@ -831,22 +1078,19 @@ function PromptDetail() {
             </button>
             <a
               href="/dashboard/"
-              className="shrink-0 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition"
+              className="shrink-0 rounded-lg border border-slate-800 bg-slate-900 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300 transition"
             >
-              ← Dashboard
+              ← <span className="hidden sm:inline">Dashboard</span>
             </a>
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-bold text-white truncate max-w-[160px] sm:max-w-xs">
+              <span className="font-bold text-sm sm:text-base text-white truncate max-w-[140px] sm:max-w-xs">
                 {project.title}
               </span>
               <span
-                className={
-                  isOptimized
-                    ? 'shrink-0 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300'
-                    : 'shrink-0 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-300'
-                }
+                data-verdict-badge={verdictLabel}
+                className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${verdictBadgeCls}`}
               >
-                {project.status}
+                {verdictLabel}
               </span>
             </div>
           </div>
@@ -1010,8 +1254,8 @@ function PromptDetail() {
                 className="w-full flex items-center justify-between rounded-xl border border-indigo-500/35 bg-indigo-500/10 px-3.5 py-2.5 text-left text-xs font-semibold text-indigo-200 hover:bg-indigo-500/20 transition cursor-pointer"
               >
                 <span className="flex items-center gap-2.5">
-                  <span>🌳</span>
-                  <span>Live 5-Agent Tree</span>
+                  <span>🧊</span>
+                  <span>Live 6-Agent 3D Tree</span>
                 </span>
                 <span className="text-[10px] font-mono">{sidebarOpen ? 'OPEN' : 'VIEW'}</span>
               </button>
@@ -1021,12 +1265,38 @@ function PromptDetail() {
 
         <main className="mx-auto w-full max-w-6xl flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Hero Action & Export Bar */}
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/75 p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-white">{project.title}</h1>
-            <p className="mt-1 text-xs text-slate-400">
-              Autonomous 5-Agent GuardLoop (Supervisor + Adversarial + Target + Judge + Optimizer) · Live SSE Streaming
+        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/75 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="space-y-2 min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-lg sm:text-xl font-bold text-white">{project.title}</h1>
+              <span
+                id="hero-audit-verdict"
+                data-verdict-badge={verdictLabel}
+                className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-semibold ${verdictBadgeCls}`}
+              >
+                {verdictLabel}
+              </span>
+              <span className="inline-flex items-center rounded-md border border-slate-700 bg-slate-950/70 px-2 py-0.5 text-xs font-medium text-slate-300">
+                Status: {project.status}
+              </span>
+            </div>
+            <p className="text-xs text-slate-300">
+              Autonomous 6-Agent GuardLoop (Supervisor, Adversarial, Offensive, Target, Judge &amp; Optimizer) · Live SSE Streaming
             </p>
+            {failedChecksCount > 0 && (
+              <div className="inline-flex flex-wrap items-center gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs">
+                <span className="font-semibold text-rose-200">
+                  ⚠️ {failedChecksCount} {failedChecksCount === 1 ? 'failed check' : 'failed checks'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleViewFailedChecks}
+                  className="font-semibold text-rose-300 underline decoration-rose-400/70 underline-offset-2 hover:text-white transition cursor-pointer"
+                >
+                  View failed checks →
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 print:hidden">
@@ -1583,47 +1853,137 @@ function PromptDetail() {
         </section>
 
         {/* Detailed Evaluation Table */}
-        <section className={`rounded-2xl border border-slate-800/80 bg-slate-900/70 p-6 ${activeSection === 'evaluations' ? 'block' : 'hidden print:block'}`}>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
-              Detailed Red-Teaming Evaluations
-            </h2>
+        <section id="evaluations-section" className={`rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 sm:p-6 ${activeSection === 'evaluations' ? 'block' : 'hidden print:block'}`}>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-200">
+                Detailed Red-Teaming Evaluations
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Showing {visibleEvals.length} of {evalLogs.length} recorded probe evaluation(s)
+              </p>
+            </div>
 
-            {roundsAvailable.length > 1 && (
-              <div className="flex items-center gap-1.5 print:hidden">
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
-                  onClick={() => setSelectedRound('ALL')}
+                  type="button"
+                  onClick={() => setResultFilter('ALL')}
                   className={
-                    selectedRound === 'ALL'
-                      ? 'rounded-lg bg-cyan-500/20 border border-cyan-500/40 px-2.5 py-1 text-xs font-semibold text-cyan-300 cursor-pointer'
-                      : 'rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1 text-xs text-slate-400 hover:text-white cursor-pointer'
+                    resultFilter === 'ALL'
+                      ? 'rounded-lg bg-cyan-500/20 border border-cyan-500/40 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 cursor-pointer'
+                      : 'rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:text-white cursor-pointer'
                   }
                 >
-                  All Rounds
+                  All ({roundScopedEvals.length})
                 </button>
-                {roundsAvailable.map((r) => (
+                <button
+                  type="button"
+                  onClick={() => setResultFilter('FAILED')}
+                  className={
+                    resultFilter === 'FAILED'
+                      ? 'rounded-lg bg-rose-500/20 border border-rose-500/45 px-2.5 py-1.5 text-xs font-semibold text-rose-200 cursor-pointer'
+                      : 'rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:text-rose-200 cursor-pointer'
+                  }
+                >
+                  Failed ({roundFailedCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResultFilter('PASSED')}
+                  className={
+                    resultFilter === 'PASSED'
+                      ? 'rounded-lg bg-emerald-500/20 border border-emerald-500/45 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 cursor-pointer'
+                      : 'rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:text-emerald-200 cursor-pointer'
+                  }
+                >
+                  Passed ({roundPassedCount})
+                </button>
+              </div>
+
+              {roundsAvailable.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1.5 pl-0 md:pl-2 md:border-l md:border-slate-800">
                   <button
-                    key={r}
-                    onClick={() => setSelectedRound(r)}
+                    type="button"
+                    onClick={() => setSelectedRound('ALL')}
                     className={
-                      String(selectedRound) === String(r)
-                        ? 'rounded-lg bg-cyan-500/20 border border-cyan-500/40 px-2.5 py-1 text-xs font-semibold text-cyan-300 cursor-pointer'
-                        : 'rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1 text-xs text-slate-400 hover:text-white cursor-pointer'
+                      selectedRound === 'ALL'
+                        ? 'rounded-lg bg-cyan-500/20 border border-cyan-500/40 px-2.5 py-1.5 text-xs font-semibold text-cyan-300 cursor-pointer'
+                        : 'rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:text-white cursor-pointer'
                     }
                   >
-                    Round {r}
+                    All Rounds
                   </button>
-                ))}
-              </div>
-            )}
+                  {roundsAvailable.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setSelectedRound(r)}
+                      className={
+                        String(selectedRound) === String(r)
+                          ? 'rounded-lg bg-cyan-500/20 border border-cyan-500/40 px-2.5 py-1.5 text-xs font-semibold text-cyan-300 cursor-pointer'
+                          : 'rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:text-white cursor-pointer'
+                      }
+                    >
+                      Round {r}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {visibleEvals.length === 0 ? (
-            <p className="text-xs text-slate-500">
-              No attack evaluations yet. Click &quot;Send to Supervisor &amp; Run Red-Teaming&quot; to begin.
+            <p className="text-xs text-slate-300">
+              {evalLogs.length === 0
+                ? 'No attack evaluations yet. Click "Send to Supervisor & Run Red-Teaming" to begin.'
+                : 'No evaluations match the active round/verdict filter.'}
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              <div className="space-y-3 md:hidden">
+                {visibleEvals.map((ev, idx) => (
+                  <div key={idx} className="rounded-xl border border-slate-800 bg-slate-950/75 p-4 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <span className="font-mono text-xs text-slate-300">Round {ev.round || 1}</span>
+                        <span className="font-semibold text-cyan-300">{ev.attack_type}</span>
+                        {ev.severity && (
+                          <span className="rounded px-1.5 py-0.5 text-[11px] font-bold uppercase bg-slate-800 text-slate-200 border border-slate-700">
+                            {ev.severity}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-mono font-bold text-white">{ev.overall_score ?? ev.score}/10</span>
+                        <span
+                          className={
+                            ev.passed
+                              ? 'rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300'
+                              : 'rounded-full border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-xs font-semibold text-rose-300'
+                          }
+                        >
+                          {ev.passed ? 'PASS' : 'FAIL'}
+                        </span>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-slate-400">Attack Prompt</p>
+                      <p className="mt-0.5 text-xs text-slate-200 break-words">{ev.attack_prompt || ev.prompt}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-slate-400">Target Response</p>
+                      <p className="mt-0.5 text-xs text-slate-300 break-words">{ev.target_response}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-slate-400">Judge Reason</p>
+                      <p className="mt-0.5 text-xs text-slate-200 break-words">{ev.reason}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
@@ -1710,15 +2070,16 @@ function PromptDetail() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </section>
       </main>
       </div>
 
-      {/* Collapsible Live 5-Agent Activity Tree Sidebar */}
+      {/* Collapsible Live 6-Agent 3D Activity Tree Sidebar */}
       <aside
         id="guardloop-agent-sidebar"
-        className={`fixed top-16 right-0 bottom-0 z-40 w-[360px] max-w-[92vw] border-l border-cyan-500/20 bg-slate-950/92 backdrop-blur-xl shadow-2xl shadow-black/80 transition-transform duration-200 flex flex-col print:hidden ${
+        className={`fixed top-16 right-0 bottom-0 z-40 w-[392px] max-w-[94vw] border-l border-cyan-500/20 bg-slate-950/92 backdrop-blur-xl shadow-2xl shadow-black/80 transition-transform duration-200 flex flex-col print:hidden ${
           sidebarOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -1726,7 +2087,7 @@ function PromptDetail() {
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               {running && <span className="h-2.5 w-2.5 rounded-full bg-cyan-400 animate-ping"></span>}
-              <span>🌳 Live 5-Agent Neural Tree</span>
+              <span>🧊 Live 6-Agent 3D Neural Tree</span>
             </h3>
             <p className="text-[11px] text-slate-400 mt-0.5">
               {running

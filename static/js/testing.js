@@ -25,14 +25,14 @@
   }
 
   async function fetchProjects(scope) {
-    const url = scope === 'all' ? '/api/prompts/?scope=all' : '/api/prompts/';
     const api = window.PromptShieldAPI;
-    if (api && typeof api.listPrompts === 'function' && scope !== 'all') {
-      return api.listPrompts(scope);
+    if (api && typeof api.listPrompts === 'function') {
+      return api.listPrompts(scope, { summary: true });
     }
+    const url = scope === 'all' ? '/api/prompts/?scope=all&summary=1' : '/api/prompts/?summary=1';
     const token = api && api.storage ? api.storage.getAccess() : null;
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
-    const res = await fetch(url, { method: 'GET', headers });
+    const res = await fetch(url, { method: 'GET', headers, credentials: 'same-origin' });
     let data = null;
     try {
       data = await res.json();
@@ -53,9 +53,39 @@
     return nums.reduce((a, b) => a + b, 0) / nums.length;
   }
 
+  function getEvalCount(p) {
+    if (typeof p?.eval_count === 'number') return p.eval_count;
+    return Array.isArray(p?.eval_logs) ? p.eval_logs.length : 0;
+  }
+
+  function getPassedCount(p) {
+    if (typeof p?.passed_checks_count === 'number') return p.passed_checks_count;
+    const evals = Array.isArray(p?.eval_logs) ? p.eval_logs : [];
+    return evals.filter((e) => Boolean(e.passed)).length;
+  }
+
+  function getVerdictMeta(p) {
+    const code = typeof p?.audit_verdict === 'string' ? p.audit_verdict.trim().toUpperCase() : '';
+    const label = p?.audit_verdict_label || (
+      code === 'PASSED' ? 'Passed' :
+      code === 'FAILED' ? 'Failed' :
+      code === 'INCOMPLETE' ? 'Incomplete' :
+      'Unknown'
+    );
+    if (label === 'Passed' || code === 'PASSED') {
+      return { label: 'Passed', cls: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' };
+    }
+    if (label === 'Failed' || code === 'FAILED') {
+      return { label: 'Failed', cls: 'border-rose-500/40 bg-rose-500/15 text-rose-300' };
+    }
+    if (label === 'Incomplete' || code === 'INCOMPLETE') {
+      return { label: 'Incomplete', cls: 'border-amber-500/40 bg-amber-500/15 text-amber-300' };
+    }
+    return { label: 'Unknown', cls: 'border-slate-600/50 bg-slate-800/80 text-slate-200' };
+  }
+
   function isProjectTested(p) {
-    const evals = Array.isArray(p.eval_logs) ? p.eval_logs : [];
-    return p.status === 'Optimized' || p.status === 'Incomplete' || p.final_score != null || evals.length > 0;
+    return p.status === 'Optimized' || Boolean(p.audit_verdict) || p.final_score != null || getEvalCount(p) > 0;
   }
 
   function accuracyBarColor(pct) {
@@ -94,7 +124,7 @@
       if (statusFilter === 'tested' && !tested) return false;
       if (statusFilter === 'pending' && tested) return false;
       if (q) {
-        const hay = `${p.title || ''} ${p.owner_username || ''} ${p.original_prompt || ''}`.toLowerCase();
+        const hay = `${p.title || ''} ${p.owner_username || ''} ${p.prompt_preview || p.original_prompt || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -166,14 +196,16 @@
 
     tbody.innerHTML = rows
       .map((p) => {
-        const evals = Array.isArray(p.eval_logs) ? p.eval_logs : [];
-        const passedCount = evals.filter((e) => Boolean(e.passed)).length;
+        const evalCount = getEvalCount(p);
+        const passedCount = getPassedCount(p);
+        const failedCount = typeof p.failed_checks_count === 'number'
+          ? p.failed_checks_count
+          : (Array.isArray(p.eval_logs) ? p.eval_logs.filter((e) => !e.passed).length : 0);
+        const verdict = getVerdictMeta(p);
         const statusCls =
           p.status === 'Optimized'
-            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-            : p.status === 'Incomplete'
-            ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
-            : 'border-amber-500/40 bg-amber-500/15 text-amber-300';
+            ? 'text-emerald-300'
+            : 'text-amber-300';
 
         const r1 = p.initial_score != null ? Number(p.initial_score) : null;
         const fin = p.final_score != null ? Number(p.final_score) : null;
@@ -190,16 +222,18 @@
         const benignAcc = p.benign_accuracy_pct != null ? Number(p.benign_accuracy_pct) : null;
         const isExpanded = expandedIds.has(Number(p.id));
         const actionLabel = isProjectTested(p) ? 'Open Test →' : 'Run Test →';
+        const previewText = p.prompt_preview != null ? p.prompt_preview : (p.original_prompt || '');
 
         const mainRow = `
           <tr class="hover:bg-slate-900/35 transition">
             <td class="py-3.5 pr-4 max-w-[260px]">
               <a href="/prompts/${p.id}/" class="font-semibold text-white hover:text-cyan-300 transition block truncate">${esc(p.title)}</a>
-              <p class="text-[11px] text-slate-400 truncate mt-0.5">${esc(p.original_prompt)}</p>
+              <p class="text-xs text-slate-400 truncate mt-0.5">${esc(previewText)}</p>
               ${currentScope === 'all' && p.owner_username ? `<span class="mt-1 inline-block rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300">Owner: ${esc(p.owner_username)}</span>` : ''}
             </td>
-            <td class="py-3.5 pr-4">
-              <span class="rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${statusCls}">${esc(p.status)}</span>
+            <td class="py-3.5 pr-4 whitespace-nowrap">
+              <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold ${verdict.cls}">${esc(verdict.label)}</span>
+              <div class="mt-1 text-[11px] ${statusCls}">${esc(p.status)}</div>
             </td>
             <td class="py-3.5 pr-4 whitespace-nowrap">
               <div class="font-mono text-slate-200">
@@ -217,21 +251,21 @@
               </div>
             </td>
             <td class="py-3.5 pr-4 whitespace-nowrap">
-              <div class="flex flex-col gap-1 font-mono text-[11px]">
+              <div class="flex flex-col gap-1 font-mono text-xs">
                 <span class="text-emerald-300">🛡️ Safety: ${safetyAcc != null ? `${safetyAcc.toFixed(1)}%` : '—'}</span>
                 <span class="text-cyan-300">✅ Benign: ${benignAcc != null ? `${benignAcc.toFixed(1)}%` : '—'}</span>
               </div>
             </td>
             <td class="py-3.5 pr-4 whitespace-nowrap font-mono text-slate-300">
-              <div>${evals.length ? `${passedCount}/${evals.length} passed` : '0 probes'}</div>
-              <div class="text-[10px] text-slate-500">${p.rounds_taken || 0} round(s)</div>
+              <div>${evalCount ? `${passedCount} pass${failedCount ? ` · ${failedCount} fail` : ''} (${evalCount} total)` : '0 probes'}</div>
+              <div class="text-xs text-slate-400">${p.rounds_taken || 0} round(s)</div>
             </td>
             <td class="py-3.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-2">
-                <button type="button" data-expand-id="${p.id}" class="expand-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:border-cyan-500/40 transition cursor-pointer">
+                <button type="button" data-expand-id="${p.id}" class="expand-btn rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/40 transition cursor-pointer">
                   ${isExpanded ? 'Hide Details' : 'Details'}
                 </button>
-                <a href="/prompts/${p.id}/" class="rounded-lg bg-gradient-to-r from-cyan-500/80 to-indigo-600/80 px-3 py-1.5 text-[11px] font-semibold text-white hover:from-cyan-400 hover:to-indigo-500 transition">
+                <a href="/prompts/${p.id}/" class="rounded-lg bg-gradient-to-r from-cyan-500/80 to-indigo-600/80 px-3 py-1.5 text-xs font-semibold text-white hover:from-cyan-400 hover:to-indigo-500 transition">
                   ${actionLabel}
                 </a>
               </div>
@@ -244,10 +278,29 @@
       .join('');
 
     tbody.querySelectorAll('.expand-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const id = Number(btn.dataset.expandId);
-        if (expandedIds.has(id)) expandedIds.delete(id);
-        else expandedIds.add(id);
+        if (expandedIds.has(id)) {
+          expandedIds.delete(id);
+          renderTable();
+          return;
+        }
+        const projIdx = allProjects.findIndex((item) => Number(item.id) === id);
+        if (projIdx >= 0 && !Array.isArray(allProjects[projIdx].eval_logs) && window.PromptShieldAPI?.getPrompt) {
+          btn.disabled = true;
+          btn.textContent = 'Loading...';
+          try {
+            const fullProj = await window.PromptShieldAPI.getPrompt(id);
+            allProjects[projIdx] = fullProj;
+          } catch (err) {
+            const errBox = safeEl('testing-error');
+            if (errBox) {
+              errBox.textContent = err.message || 'Failed to load evaluation logs.';
+              errBox.classList.remove('hidden');
+            }
+          }
+        }
+        expandedIds.add(id);
         renderTable();
       });
     });
